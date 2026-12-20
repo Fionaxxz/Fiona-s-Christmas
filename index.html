@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kitten's Christmas 🎄</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  :root { --gold:#ffd84d; --mint:#55e6b0; --panel:rgba(255,255,255,.075); }
+  body { min-height:100vh; overflow:hidden; color:#fff; font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif; background:linear-gradient(145deg,#17182f 0%,#172b4b 58%,#123d62 100%); }
+  .audio-widget { position:fixed; top:12px; right:12px; z-index:50; }
+  .audio-btn { width:44px; height:44px; border-radius:50%; border:1.6px solid rgba(255,216,77,.75); background:rgba(18,28,50,.82); color:#fff; font-size:1.25rem; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(0,0,0,.3); backdrop-filter:blur(6px); }
+  .audio-menu { display:none; position:absolute; top:52px; right:0; width:176px; padding:8px; border-radius:14px; background:rgba(17,27,48,.96); border:1.5px solid rgba(255,216,77,.45); box-shadow:0 12px 28px rgba(0,0,0,.45); flex-direction:column; gap:6px; }
+  .audio-menu.open { display:flex; }
+  .audio-option { padding:9px 12px; border-radius:10px; border:1px solid transparent; background:rgba(255,255,255,.06); color:#eef5ff; font-size:.9rem; font-weight:700; text-align:left; cursor:pointer; }
+  .audio-option.active { border-color:var(--gold); background:rgba(255,216,77,.18); color:var(--gold); }
+  .screen { display:none; width:100%; height:100vh; min-height:100svh; padding:22px 16px; flex-direction:column; align-items:center; justify-content:center; text-align:center; position:relative; z-index:1; }
+  .screen.active { display:flex; }
+  h1,h2 { color:var(--gold); font-weight:800; letter-spacing:.2px; text-shadow:0 2px 12px rgba(255,216,77,.16); }
+  h1 { font-size:clamp(1.7rem,6vw,2.2rem); }
+  h2 { font-size:clamp(1.55rem,5vw,1.9rem); margin-bottom:10px; }
+  .subtitle,.tree-instructions { color:#d9e4f7; font-size:.98rem; line-height:1.45; }
+  .subtitle { margin-top:8px; }
+  .menu-gift { position:relative; width:min(82vw,300px); height:235px; margin:8px 0 2px; display:flex; align-items:center; justify-content:center; }
+  .menu-gift .hero-tree { font-size:clamp(118px,34vw,160px); line-height:1; filter:drop-shadow(0 8px 10px rgba(0,0,0,.22)); }
+  .menu-gift .float { position:absolute; font-size:clamp(25px,7vw,34px); filter:drop-shadow(0 3px 5px rgba(0,0,0,.2)); }
+  .menu-gift .f1{left:8%;bottom:19%}.menu-gift .f2{right:7%;bottom:16%}.menu-gift .f3{left:16%;top:19%}.menu-gift .f4{right:15%;top:13%}.menu-gift .f5{left:36%;bottom:2%;font-size:29px}.menu-gift .f6{right:34%;bottom:0;font-size:26px}
+  .balance { color:var(--gold); font-size:1.15rem; margin:10px 0 16px; font-weight:700; }
+  .btn-row,.menu-buttons { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px; }
+  .menu-buttons { flex-direction:column; gap:14px; }
+  .btn { min-width:132px; padding:10px 18px; border:1.8px solid var(--gold); border-radius:24px; color:#fff; font:700 .96rem "Trebuchet MS","Segoe UI",sans-serif; letter-spacing:.2px; cursor:pointer; background:linear-gradient(145deg,#c91d43,#8e1234); box-shadow:0 5px 14px rgba(0,0,0,.18); transition:transform .16s,filter .16s; }
+  .btn.secondary { background:linear-gradient(145deg,#28634e,#193f3a); }
+  .btn:active { transform:scale(.96); filter:brightness(1.12); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  #game { padding:0; }
+  .game-home-btn { position:absolute; z-index:5; top:10px; left:12px; width:42px; height:42px; border:1.5px solid rgba(255,216,77,.8); border-radius:50%; background:rgba(18,28,50,.82); color:#fff; font-size:1.65rem; line-height:1; display:flex; align-items:center; justify-content:center; box-shadow:0 5px 14px rgba(0,0,0,.28); cursor:pointer; }
+  .game-home-btn:active { transform:scale(.94); }
+  #gameCanvas { display:block; border-radius:14px; touch-action:none; }
+  .game-ui { position:absolute; z-index:2; top:12px; left:58px; right:60px; display:flex; justify-content:space-between; padding:0 18px; font-size:1.08rem; font-weight:800; pointer-events:none; text-shadow:0 2px 5px rgba(0,0,0,.35); }
+  .lives { color:#ff9caf; } .game-balance { color:var(--gold); }
+  #shop,#tree { overflow-y:auto; justify-content:flex-start; padding-top:28px; padding-bottom:26px; }
+  .shop-balance { color:var(--gold); font-weight:800; margin:3px 0 16px; }
+  .shop-items { display:grid; grid-template-columns:repeat(3,minmax(78px,1fr)); gap:10px; width:min(100%,360px); margin:0 auto 18px; }
+  .shop-item { min-height:104px; padding:10px 6px 8px; border-radius:16px; background:var(--panel); border:1.7px solid rgba(255,216,77,.36); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; }
+  .shop-item.owned { border-color:var(--mint); background:rgba(30,174,126,.14); }
+  .item-icon { font-size:2.15rem; line-height:1.2; display:flex; align-items:center; justify-content:center; }
+  .item-price { color:var(--gold); font-size:.78rem; font-weight:700; }
+  .shop-item.owned .item-price { color:#83f2c5; }
+  .shop-pagination { display:flex; align-items:center; justify-content:center; gap:12px; margin:-3px 0 16px; }
+  .shop-pagination .btn { min-width:92px; padding:8px 13px; font-size:.86rem; }
+  .page-label { min-width:64px; color:#d9e4f7; font-size:.9rem; font-weight:700; }
+  .light-mode-picker { display:flex; justify-content:center; gap:5px; width:100%; margin:0 auto 2px; flex:none; }
+  .light-mode-btn { border:1px solid rgba(255,255,255,.24); border-radius:999px; padding:6px 8px; background:rgba(255,255,255,.08); color:#eaf2ff; font-size:.68rem; font-weight:700; line-height:1.1; white-space:nowrap; }
+  .light-mode-btn.active { background:rgba(255,220,125,.22); border-color:#ffd778; color:#ffe7a3; box-shadow:0 0 8px rgba(255,215,120,.18); }
+  .tree-area { position:relative; width:min(82vw,310px); height:340px; flex:none; margin:6px auto 10px; }
+  .tree-base { position:absolute; inset:0; }
+  .tree-layer { position:absolute; left:50%; transform:translateX(-50%); width:0; height:0; border-left:var(--half) solid transparent; border-right:var(--half) solid transparent; border-bottom:var(--height) solid #168b50; filter:drop-shadow(0 5px 3px rgba(0,0,0,.18)); }
+  .tree-layer.one{top:30px;--half:54px;--height:112px;border-bottom-color:#20a65e}.tree-layer.two{top:88px;--half:91px;--height:135px;border-bottom-color:#168d50}.tree-layer.three{top:154px;--half:126px;--height:145px;border-bottom-color:#117a48}
+  .tree-trunk { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); width:38px; height:48px; border-radius:5px 5px 10px 10px; background:linear-gradient(180deg,#7c4e2f 0%,#9b6642 100%); z-index:1; }
+  .tree-snow { position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:230px; height:34px; pointer-events:none; z-index:2; }
+  .snow-mound { position:absolute; bottom:0; border-radius:50%; background:radial-gradient(circle at 50% 30%, #ffffff 0%, #e4f1ff 72%, #c4dcf7 100%); box-shadow:0 3px 10px rgba(10,25,48,.28); }
+  .snow-mound.m1 { left:50%; transform:translateX(-50%); width:132px; height:24px; }
+  .snow-mound.m2 { left:18%; width:86px; height:18px; opacity:.95; }
+  .snow-mound.m3 { right:18%; width:86px; height:18px; opacity:.95; }
+  .snow-mound.m4 { left:4%; width:58px; height:13px; opacity:.85; }
+  .snow-mound.m5 { right:4%; width:58px; height:13px; opacity:.85; }
+  .tree-lights { position:absolute; inset:0; pointer-events:none; z-index:2; }
+  .tree-light { position:absolute; width:6px; height:6px; border-radius:50%; transform:translate(-50%,-50%); opacity:.72; will-change:opacity,transform,filter; }
+  .tree-lights.mode-flow { animation:none; opacity:1; }
+  .tree-lights.mode-flow .tree-light { opacity:.16; animation:none; filter:brightness(.9); transform:translate(-50%,-50%) scale(.82); }
+  .tree-lights.mode-steady { animation:none; opacity:1; }
+  .tree-lights.mode-steady .tree-light { opacity:.9; animation:none; filter:brightness(1.08); }
+  .tree-lights.mode-random { animation:none; opacity:1; }
+  .tree-lights.mode-random .tree-light { opacity:.18; animation:randomTwinkle var(--duration,4s) ease-in-out infinite; animation-delay:var(--random-delay,0s); }
+  .tree-lights.mode-random .tree-light.steady-bulb { opacity:.88; animation:none; filter:brightness(1.08); }
+  .tree-light.gold { background:#fff3a8; box-shadow:0 0 6px 2px rgba(255,216,77,.9), 0 0 12px 4px rgba(255,196,0,.55); }
+  .tree-light.red { background:#ff9eb5; box-shadow:0 0 6px 2px rgba(255,65,108,.9), 0 0 12px 4px rgba(255,30,86,.55); }
+  .tree-light.green { background:#b8ffcf; box-shadow:0 0 6px 2px rgba(64,255,134,.9), 0 0 12px 4px rgba(24,224,104,.55); }
+  @keyframes randomTwinkle { 0%,72%,100% { opacity:.16; transform:translate(-50%,-50%) scale(.78); filter:brightness(.85); } 12%,24% { opacity:1; transform:translate(-50%,-50%) scale(1.28); filter:brightness(1.45); } 38% { opacity:.3; transform:translate(-50%,-50%) scale(.9); filter:brightness(1); } }
+  .ornament-slots,.tree-text-layer { position:absolute; inset:0; }
+  .ornament-slot { position:absolute; width:44px; height:44px; display:flex; align-items:center; justify-content:center; font-size:1.9rem; border-radius:50%; cursor:pointer; transform:translate(-50%,-50%); background:rgba(255,255,255,.03); border:1px dashed rgba(255,255,255,.15); z-index:3; }
+  .ornament-slot.filled { background:transparent; border-color:transparent; }
+  .tree-text-layer { z-index:6; pointer-events:none; }
+  .tree-text-label { position:absolute; transform:translate(-50%,-50%); padding:3px 9px; border-radius:999px; background:transparent; border:1px solid transparent; font-weight:800; font-size:1rem; white-space:nowrap; cursor:grab; touch-action:none; pointer-events:auto; text-shadow:0 2px 6px rgba(0,0,0,.65); }
+  .tree-text-label.selected { background:rgba(12,20,38,.58); border-color:rgba(255,255,255,.28); }
+  .tree-text-label:active { cursor:grabbing; transform:translate(-50%,-50%) scale(1.06); }
+
+  /* My Tree inventory: one continuous horizontal swipe strip */
+  .inventory-wrap {
+    width:min(100%,360px); margin:6px auto 12px;
+    padding:10px 8px; border-radius:16px; background:rgba(255,255,255,.055);
+  }
+  .inventory {
+    display:flex; gap:6px; width:100%;
+    overflow-x:auto; overflow-y:hidden;
+    scroll-snap-type:x mandatory; scroll-behavior:smooth;
+    -webkit-overflow-scrolling:touch; scrollbar-width:none;
+    touch-action:pan-x; overscroll-behavior-x:contain;
+    padding:2px 2px 5px;
+  }
+  .inventory::-webkit-scrollbar { display:none; }
+  .inventory-item {
+    flex:0 0 calc((100% - 24px) / 5); min-width:0;
+    font-size:1.65rem; padding:6px 2px; min-height:46px;
+    scroll-snap-align:start; display:flex; align-items:center; justify-content:center;
+    border-radius:11px; background:rgba(255,255,255,.09); cursor:pointer; border:0;
+  }
+  .inventory-item.selected { background:rgba(255,216,77,.2); outline:2px solid var(--gold); }
+  .empty-inventory { flex:0 0 100%; color:#c5d1e5; opacity:.8; padding:10px 4px; font-size:.9rem; }
+
+  .modal-backdrop { display:none; position:fixed; inset:0; z-index:60; background:rgba(8,14,28,.72); align-items:center; justify-content:center; padding:16px; }
+  .modal-backdrop.open { display:flex; }
+  .modal-card { width:min(100%,340px); padding:18px; border-radius:18px; background:#172742; border:1.5px solid var(--gold); display:flex; flex-direction:column; gap:12px; text-align:left; }
+  .modal-card input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.3); background:rgba(0,0,0,.28); color:#fff; font-size:1rem; }
+  .color-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .color-swatch { width:28px; height:28px; border-radius:50%; border:2px solid transparent; cursor:pointer; }
+  .color-swatch.active { border-color:#fff; transform:scale(1.12); }
+  #gameover h2 { color:#ff8fa8; font-size:2rem; margin-bottom:14px; }
+  .final-score { font-size:1.18rem; margin-bottom:12px; }
+  .earned { color:var(--gold); font-size:1.2rem; font-weight:800; margin-bottom:8px; }
+  .retry-note { color:#d8e4f4; font-size:.95rem; margin:0 0 22px; }
+  .snowflakes { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:20; }
+  .snowflake { position:absolute; top:-8vh; color:#eaf4ff; opacity:.48; animation:snowfall linear infinite; will-change:transform; }
+  @keyframes snowfall { 0% { transform:translate3d(0,-8vh,0) rotate(0deg); } 100% { transform:translate3d(var(--drift),112vh,0) rotate(240deg); } }
+</style>
+</head>
+<body>
+<div class="snowflakes" id="snowflakes" aria-hidden="true"></div>
+
+<div class="audio-widget" id="audioWidget">
+  <button class="audio-btn" id="audioToggleBtn" type="button">🔊</button>
+  <div class="audio-menu" id="audioMenu">
+    <button class="audio-option active" data-mode="all" type="button">🔊 音效 + 音乐</button>
+    <button class="audio-option" data-mode="sfx" type="button">✨ 只听音效</button>
+    <button class="audio-option" data-mode="music" type="button">🎶 只听音乐</button>
+    <button class="audio-option" data-mode="off" type="button">🔇 全部关闭</button>
+  </div>
+</div>
+
+<section class="screen active" id="menu">
+  <h1>🐱 Kitten's Christmas</h1>
+  <p class="subtitle">Catch presents, dodge bombs!</p>
+  <div class="menu-gift"><span class="hero-tree">🎄</span><span class="float f1">🎁</span><span class="float f2">🎁</span><span class="float f3">🌟</span><span class="float f4">🎀</span><span class="float f5">🍬</span><span class="float f6">💝</span></div>
+  <div class="balance">🎁 <span id="totalPresents">0</span> presents</div>
+  <div class="menu-buttons">
+    <button class="btn" id="btnPlay" type="button">▶ Play</button>
+    <button class="btn secondary" id="btnShop" type="button">🛒 Shop</button>
+    <button class="btn secondary" id="btnTree" type="button">🎄 My Tree</button>
+  </div>
+</section>
+
+<section class="screen" id="game">
+  <button class="game-home-btn" id="btnGameHome" type="button" aria-label="Return to Home">←</button>
+  <div class="game-ui"><div class="lives">❤️ <span id="livesDisplay">3</span></div><div class="game-balance">🎁 <span id="presentsDisplay">0</span></div></div>
+  <canvas id="gameCanvas"></canvas>
+</section>
+
+<section class="screen" id="gameover">
+  <h2>Oh no, kitten!</h2>
+  <div class="final-score">You caught <span id="finalScore">0</span> presents for papa!</div>
+  <div class="earned">Good girl~ +<span id="earnedPresents">0</span> 🎁</div>
+  <p class="retry-note">Shake it off and try again? 😼</p>
+  <div class="menu-buttons">
+    <button class="btn" id="btnRetry" type="button">▶ Play Again</button>
+    <button class="btn secondary" id="btnOverShop" type="button">🛒 Shop</button>
+    <button class="btn secondary" id="btnOverMenu" type="button">🏠 Menu</button>
+  </div>
+</section>
+
+<section class="screen" id="shop">
+  <h2>🛒 Ornament Shop</h2>
+  <div class="shop-balance">🎁 <span id="shopPresents">0</span> presents</div>
+  <div class="shop-items" id="shopItems"></div>
+  <div class="shop-pagination">
+    <button class="btn secondary" id="shopPrev" type="button">‹ Previous</button>
+    <span class="page-label" id="shopPageLabel">1 / 1</span>
+    <button class="btn secondary" id="shopNext" type="button">Next ›</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn secondary" id="shopToTree" type="button">🎄 My Tree</button>
+    <button class="btn secondary" id="shopToMenu" type="button">🏠 Menu</button>
+  </div>
+</section>
+
+<section class="screen" id="tree">
+  <h2>🎄 My Christmas Tree</h2>
+  <p class="tree-instructions">Tap ornaments to place, or drag text anywhere on the tree!</p>
+  <div class="light-mode-picker" role="group" aria-label="Christmas light style">
+    <button class="light-mode-btn" type="button" data-light-mode="flow">✨ Flow</button>
+    <button class="light-mode-btn" type="button" data-light-mode="steady">💡 Steady</button>
+    <button class="light-mode-btn" type="button" data-light-mode="random">🎄 Twinkle</button>
+  </div>
+  <div class="tree-area" id="treeArea">
+    <div class="tree-base">
+      <div class="tree-layer one"></div><div class="tree-layer two"></div><div class="tree-layer three"></div>
+      <div class="tree-trunk"></div>
+      <div class="tree-snow">
+        <div class="snow-mound m4"></div><div class="snow-mound m5"></div>
+        <div class="snow-mound m2"></div><div class="snow-mound m3"></div><div class="snow-mound m1"></div>
+      </div>
+      <div class="tree-lights" id="treeLights"></div>
+    </div>
+    <div class="ornament-slots" id="ornamentSlots"></div>
+    <div class="tree-text-layer" id="treeTextLayer"></div>
+  </div>
+  <div class="inventory-wrap">
+    <div class="inventory" id="inventory" aria-label="Swipe horizontally to browse your ornaments"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn secondary" id="btnAddText" type="button">✏️ Add Text</button>
+    <button class="btn secondary" id="treeToShop" type="button">🛒 Shop</button>
+    <button class="btn secondary" id="treeToMenu" type="button">🏠 Back</button>
+    <button class="btn" id="treeContinue" type="button">Continue ✓</button>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="textModal">
+  <div class="modal-card">
+    <h3 style="color:var(--gold);">Add Name / Message</h3>
+    <input type="text" id="treeTextInput" maxlength="20" placeholder="e.g. Lily / Merry Xmas">
+    <div class="color-row">
+      <button type="button" class="color-swatch active" data-color="#ffd84d" style="background:#ffd84d" title="Gold"></button>
+      <button type="button" class="color-swatch" data-color="#ffffff" style="background:#ffffff" title="White"></button>
+      <button type="button" class="color-swatch" data-color="#ff8fb4" style="background:#ff8fb4" title="Pink"></button>
+      <button type="button" class="color-swatch" data-color="#b47cff" style="background:#b47cff" title="Purple"></button>
+      <button type="button" class="color-swatch" data-color="#55e6b0" style="background:#55e6b0" title="Mint"></button>
+      <button type="button" class="color-swatch" data-color="#ff6b6b" style="background:#ff6b6b" title="Red"></button>
+    </div>
+    <div class="btn-row">
+      <button class="btn secondary" id="btnCancelText" type="button">Cancel</button>
+      <button class="btn" id="btnConfirmText" type="button">Place on Tree</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const CANDY_CANE_SVG = '<svg width="34" height="34" viewBox="0 0 36 36"><path d="M12 30V13a8 8 0 0 1 16 0v3" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M12 30V13a8 8 0 0 1 16 0v3" fill="none" stroke="#e11d48" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="5 5"/></svg>';
+  const baseOrnamentData = [
+    ['apple','🍎',8],['green-apple','🍏',8],['strawberry','🍓',10],['cherries','🍒',10],
+    ['cake-slice','🍰',18],['cookie','🍪',12],['donut','🍩',14],['croissant','🥐',12],
+    ['birthday-cake','🎂',22],['fries','🍟',16],['pretzel','🥨',14],['popcorn','🍿',14],
+    ['candy','🍬',12],['lollipop','🍭',14],['chocolate','🍫',16],['ice-cream','🍦',18],
+    ['bubble-tea','🧋',22],['sushi','🍣',20],['chicken','🍗',18],['sandwich','🥪',16],
+    ['bread','🍞',12],['ice-dessert','🍨',20],['shaved-ice','🍧',20],['cupcake','🧁',22],
+    ['milk-bottle','🍼',18],['waffle','🧇',18],['sparkles','✨',24],['pink-heart','💖',26],
+    ['heart-ribbon','💝',28],['rose','🌹',26],['sunflower','🌻',24],['clover','🍀',22],
+    ['glowing-star','🌟',28],['teddy','🧸',30],['bell','🔔',26],['cherry-blossom','🌸',26],
+    ['gem','💎',35],['money-bag','💰',35],['party','🎊',30],['dizzy','💫',28],
+    ['ribbon','🎀',26],['red-heart','❤️',24],['orange-heart','🧡',24],['yellow-heart','💛',24],
+    ['green-heart','💚',24],['blue-heart','💙',24],['purple-heart','💜',24],['black-heart','🖤',24],
+    ['brown-heart','🤎',24],['white-heart','🤍',24],['pink-heart-small','🩷',24],['light-blue-heart','🩵',24],
+    ['tulip','🌷',26]
+  ];
+  const extraEmojis = ['💗','🍕','🍥','🥖','🐱','🐶','🐼','🐰','🐍','🐷','🐥','🐺','❣️','🏅','🌼','🌻','🍁','🪻','💵','💶','💴','🧧','🎶','🎖️','☀️','⭐','⚡','🌙','🔆','🔅','🎗️','⚜️','👑','🌿','🌱','☘️','💐'];
+  const shopItems = [
+    ...baseOrnamentData.map(([id,icon,price])=>({id,icon,price,isSvg:false})),
+    ...extraEmojis.map((icon,i)=>({id:'extra-'+i,icon,price:22,isSvg:false})),
+    {id:'candy-cane',icon:CANDY_CANE_SVG,price:25,isSvg:true}
+  ];
+  const slotPositions = [{x:50,y:7},{x:39,y:27},{x:61,y:27},{x:30,y:44},{x:50,y:44},{x:70,y:44},{x:18,y:63},{x:39,y:63},{x:61,y:63},{x:82,y:63},{x:14,y:80},{x:32,y:80},{x:50,y:80},{x:68,y:80},{x:86,y:80}];
+
+  let totalPresents = Number(localStorage.getItem('kittenXmasPresents')) || 0;
+  let owned = JSON.parse(localStorage.getItem('kittenXmasOwnedV2') || '[]');
+  let treeDecor = JSON.parse(localStorage.getItem('kittenXmasTreeV2') || '{}');
+  let treeTexts = JSON.parse(localStorage.getItem('kittenXmasTextsV1') || '[]');
+  let selectedOrnament = null, selectedTreeText = null, shopPage = 0, textColor = '#ffd84d', audioMode = localStorage.getItem('kittenXmasAudioMode') || 'all';
+  let audioCtx = null, masterGain = null, bgmTracks = null, catchCombo = 0, lastCatchTime = 0, audioUnlocked = false;
+
+  const F = { C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880.00,C6:1046.50,D6:1174.66,E6:1318.51,G6:1567.98,A6:1760.00 };
+  const comboScale = [F.C5,F.D5,F.E5,F.G5,F.A5,F.C6,F.D6,F.E6,F.G6,F.A6];
+
+  function safeAudio(src){ try{ const a=new Audio(src); a.loop=true; a.preload='auto'; a.volume=0.55; return a; }catch(_){ return null; } }
+  function ensureCtx(){
+    try{
+      if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return null; audioCtx=new AC(); masterGain=audioCtx.createGain(); masterGain.gain.value=0.65; masterGain.connect(audioCtx.destination); }
+      if(audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
+      return audioCtx;
+    }catch(_){ return null; }
+  }
+  function tone(freq,start,dur,opt){
+    if(audioMode==='off'||audioMode==='music') return;
+    const c=ensureCtx(); if(!c) return;
+    try{
+      const o=c.createOscillator(), g=c.createGain();
+      o.type=(opt&&opt.type)||'sine'; o.frequency.setValueAtTime(freq,start);
+      if(opt&&opt.slide) o.frequency.exponentialRampToValueAtTime(Math.max(50,freq*opt.slide),start+dur);
+      const atk=(opt&&opt.attack)||0.012;
+      g.gain.setValueAtTime(0.0001,start); g.gain.exponentialRampToValueAtTime((opt&&opt.gain)||0.15,start+atk); g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+      o.connect(g); g.connect(masterGain); o.start(start); o.stop(start+dur+0.04);
+    }catch(_){}
+  }
+  function sfx(name){
+    if(audioMode==='off'||audioMode==='music') return;
+    const c=ensureCtx(); if(!c) return;
+    const t=c.currentTime+0.015;
+    if(name==='catch'||name==='special'){
+      if(t-lastCatchTime>3.5) catchCombo=0;
+      lastCatchTime=t; const step=catchCombo%10; catchCombo++;
+      const bf=comboScale[step];
+      tone(bf,t,0.22,{type:'sine',gain:0.16,attack:0.008});
+      tone(bf*1.5,t+0.035,0.18,{type:'sine',gain:0.065,attack:0.006});
+      if(name==='special'){ tone(bf*1.25,t+0.045,0.26,{type:'sine',gain:0.13}); tone(bf*1.5,t+0.09,0.32,{type:'sine',gain:0.14}); }
+      else if(step===9){ tone(F.C6,t+0.06,0.25,{type:'sine',gain:0.10}); tone(F.E6,t+0.11,0.28,{type:'sine',gain:0.11}); tone(F.G6,t+0.16,0.34,{type:'sine',gain:0.12}); }
+      return;
+    }
+    const seq={play:[[F.G5,0,.12],[F.C6,.13,.2]],shop:[[F.E5,0,.13],[F.A5,.14,.25]],tree:[[F.C5,0,.12],[F.E5,.11,.13],[F.G5,.22,.25],[F.C6,.35,.3]],back:[[F.G5,0,.10],[F.D5,.07,.12]],purchase:[[F.C5,0,.14],[F.E5,.13,.15],[F.G5,.27,.24]],added:[[F.E5,0,.09],[F.G5,.09,.15]],place:[[F.C5,0,.12],[F.E5,.10,.12],[F.G5,.20,.24]],remove:[[F.G5,0,.08],[F.D5,.08,.12]],over:[[F.E5,0,.20],[F.D5,.23,.20],[F.C5,.46,.38]]};
+    if(name==='purchaseCombo'){ seq.purchase.forEach(([f,at,d])=>tone(f,t+at,d,{type:'triangle',gain:.14})); seq.added.forEach(([f,at,d])=>tone(f,t+0.42+at,d,{type:'triangle',gain:.13})); }
+    else if(name==='bomb'){ tone(330,t,.18,{type:'triangle',gain:.18,slide:.55}); tone(220,t+.16,.22,{type:'sine',gain:.12,slide:1.5}); }
+    else if(name==='poor'){ tone(620,t,.16,{type:'triangle',gain:.24,slide:.78}); tone(440,t+.17,.20,{type:'sine',gain:.19,slide:.9}); }
+    else { (seq[name]||[]).forEach(([f,at,d])=>tone(f,t+at,d,{type:(name==='place'||name==='tree')?'sine':'triangle',gain:.14})); }
+  }
+  function syncBgm(screenId){
+    if(!bgmTracks){ bgmTracks={menu:safeAudio('jingle-bells.mp3'),game:safeAudio('we-wish-you-a-christmas.mp3'),treeShop:safeAudio('deck-the-halls.mp3')}; }
+    const want = screenId==='game'?'game':(screenId==='shop'||screenId==='tree')?'treeShop':'menu';
+    const allow = audioMode==='all'||audioMode==='music';
+    Object.entries(bgmTracks).forEach(([k,a])=>{
+      if(!a) return;
+      if(k===want && allow){
+        a.play().then(()=>{ audioUnlocked = true; }).catch(()=>{});
+      } else if(k!=='treeShop' || (screenId!=='shop' && screenId!=='tree') || !allow){
+        try{ a.pause(); }catch(_){}
+      }
+    });
+  }
+  function unlockInitialBgm(){
+    if(audioUnlocked) return;
+    const active = document.querySelector('.screen.active')?.id || 'menu';
+    syncBgm(active);
+  }
+  function save(){ try{ localStorage.setItem('kittenXmasPresents',String(totalPresents)); localStorage.setItem('kittenXmasOwnedV2',JSON.stringify(owned)); localStorage.setItem('kittenXmasTreeV2',JSON.stringify(treeDecor)); localStorage.setItem('kittenXmasTextsV1',JSON.stringify(treeTexts)); }catch(_){} }
+  function updateBalances(){ ['totalPresents','shopPresents'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=totalPresents; }); }
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    updateBalances(); syncBgm(id);
+    if(id==='shop') renderShop();
+    if(id==='tree') renderTree();
+  }
+  function renderShop(){
+    const box=document.getElementById('shopItems'); box.innerHTML='';
+    const pages=Math.ceil(shopItems.length/12); shopPage=Math.max(0,Math.min(shopPage,pages-1));
+    shopItems.slice(shopPage*12,shopPage*12+12).forEach(item=>{
+      const isOwn=owned.includes(item.id);
+      const b=document.createElement('button'); b.type='button'; b.className='shop-item'+(isOwn?' owned':'');
+      b.innerHTML='<span class="item-icon">'+item.icon+'</span><span class="item-price">'+(isOwn?'Owned ✓':item.price+' 🎁')+'</span>';
+      if(!isOwn) b.onclick=()=>{ if(totalPresents<item.price){sfx('poor');return;} totalPresents-=item.price; owned.push(item.id); sfx('purchaseCombo'); save(); updateBalances(); renderShop(); };
+      else b.disabled=true;
+      box.appendChild(b);
+    });
+    document.getElementById('shopPageLabel').textContent=(shopPage+1)+' / '+pages;
+    document.getElementById('shopPrev').disabled=shopPage===0;
+    document.getElementById('shopNext').disabled=shopPage===pages-1;
+  }
+  function renderTree(){
+    const slots=document.getElementById('ornamentSlots'); slots.innerHTML='';
+    slotPositions.forEach((p,i)=>{
+      const it=shopItems.find(x=>x.id===treeDecor[i]);
+      const d=document.createElement('div'); d.className='ornament-slot'+(it?' filled':''); d.style.left=p.x+'%'; d.style.top=p.y+'%';
+      if(it) d.innerHTML=it.icon;
+      d.onclick=()=>{ if(selectedOrnament){treeDecor[i]=selectedOrnament;selectedOrnament=null;sfx('place');}else if(treeDecor[i]){delete treeDecor[i];sfx('remove');} save(); renderTree(); };
+      slots.appendChild(d);
+    });
+    const inv=document.getElementById('inventory'); inv.innerHTML='';
+    if(!owned.length){
+      inv.innerHTML='<span class="empty-inventory">No decorations yet. Catch presents to visit the shop! 🎁</span>';
+    } else {
+      owned.forEach(id=>{
+        const it=shopItems.find(x=>x.id===id); if(!it)return;
+        const b=document.createElement('button'); b.type='button'; b.className='inventory-item'+(selectedOrnament===id?' selected':''); b.innerHTML=it.icon;
+        b.onclick=()=>{selectedOrnament=selectedOrnament===id?null:id;renderTree();};
+        inv.appendChild(b);
+      });
+    }
+    renderTexts();
+  }
+  function renderTexts(){
+    const layer=document.getElementById('treeTextLayer'), area=document.getElementById('treeArea'); layer.innerHTML='';
+    treeTexts.forEach(t=>{
+      const el=document.createElement('div'); el.className='tree-text-label'+(selectedTreeText===t.id?' selected':''); el.style.left=t.x+'%'; el.style.top=t.y+'%'; el.style.color=t.color;
+      const label=document.createElement('span'); label.textContent=t.text; el.appendChild(label);
+      if(selectedTreeText===t.id){
+        const del=document.createElement('span'); del.textContent='✕'; del.dataset.del='1'; del.style.cssText='color:#ff9caf;margin-left:6px;font-size:.8rem';
+        del.onclick=(e)=>{e.stopPropagation();treeTexts=treeTexts.filter(x=>x.id!==t.id);selectedTreeText=null;save();sfx('remove');renderTexts();};
+        el.appendChild(del);
+      }
+      el.onclick=(e)=>{e.stopPropagation();selectedTreeText=(selectedTreeText===t.id?null:t.id);renderTexts();};
+      let drag=false;
+      el.onpointerdown=(e)=>{drag=true;try{el.setPointerCapture(e.pointerId);}catch(_){}};
+      el.onpointermove=(e)=>{if(!drag)return;const r=area.getBoundingClientRect();t.x=Math.max(8,Math.min(92,((e.clientX-r.left)/r.width)*100));t.y=Math.max(8,Math.min(92,((e.clientY-r.top)/r.height)*100));el.style.left=t.x+'%';el.style.top=t.y+'%';};
+      el.onpointerup=()=>{if(drag){drag=false;save();}};
+      layer.appendChild(el);
+    });
+  }
+  document.getElementById('treeArea').addEventListener('click',()=>{
+    if(selectedTreeText!==null){selectedTreeText=null;renderTexts();}
+  });
+
+  let raf=null, running=false;
+  function startGame(){
+    if(raf) cancelAnimationFrame(raf);
+    catchCombo=0; showScreen('game');
+    const c=document.getElementById('gameCanvas'), ctx=c.getContext('2d');
+    c.width=Math.min(window.innerWidth-20,420); c.height=Math.min(window.innerHeight-24,680);
+    let lives=3, presents=0, score=0, speed=2.5, timer=0, speedTimer=0, items=[], kitten={x:c.width/2,y:c.height-54,w:52,h:52};
+    let tx=null;
+    c.ontouchstart=(e)=>{e.preventDefault();tx=e.touches[0].clientX;};
+    c.ontouchmove=(e)=>{e.preventDefault();if(tx===null)return;kitten.x=Math.max(26,Math.min(c.width-26,kitten.x+e.touches[0].clientX-tx));tx=e.touches[0].clientX;};
+    c.ontouchend=()=>{tx=null;};
+    document.onkeydown=(e)=>{if(!running)return;if(e.key==='ArrowLeft')kitten.x=Math.max(26,kitten.x-24);if(e.key==='ArrowRight')kitten.x=Math.min(c.width-26,kitten.x+24);};
+    document.getElementById('livesDisplay').textContent=lives; document.getElementById('presentsDisplay').textContent=presents;
+    running=true;
+    function loop(){
+      if(!running)return;
+      const g=ctx.createLinearGradient(0,0,0,c.height); g.addColorStop(0,'#101d36'); g.addColorStop(.55,'#1a3151'); g.addColorStop(1,'#244565');
+      ctx.fillStyle=g; ctx.fillRect(0,0,c.width,c.height);
+      if(++timer>Math.max(24,62-speed*5)){timer=0;const good=[{icon:'🎁',good:true,pts:1},{icon:'🎀',good:true,pts:1},{icon:'🌟',good:true,pts:2,sp:true},{icon:'💝',good:true,pts:2,sp:true}],bad=[{icon:'💣',good:false},{icon:'💩',good:false}],pool=Math.random()<0.72?good:bad,pick=pool[Math.floor(Math.random()*pool.length)];items.push({x:Math.random()*(c.width-44)+22,y:-35,...pick});}
+      if(++speedTimer>520&&speed<7.5){speed+=0.4;speedTimer=0;}
+      for(let i=items.length-1;i>=0;i--){
+        const it=items[i]; it.y+=speed; ctx.font='36px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(it.icon,it.x,it.y);
+        if(it.y>kitten.y-26&&it.y<kitten.y+26&&Math.abs(it.x-kitten.x)<38){
+          if(it.good){presents+=it.pts;score+=it.pts;sfx(it.sp?'special':'catch');}
+          else{lives--;sfx('bomb');if(lives<=0){running=false;totalPresents+=presents;save();document.getElementById('finalScore').textContent=score;document.getElementById('earnedPresents').textContent=presents;sfx('over');showScreen('gameover');return;}}
+          document.getElementById('livesDisplay').textContent=lives; document.getElementById('presentsDisplay').textContent=presents; items.splice(i,1); continue;
+        }
+        if(it.y>c.height+35){
+          if(it.good){
+            lives--; sfx('bomb');
+            document.getElementById('livesDisplay').textContent=lives;
+            if(lives<=0){running=false;totalPresents+=presents;save();document.getElementById('finalScore').textContent=score;document.getElementById('earnedPresents').textContent=presents;sfx('over');showScreen('gameover');return;}
+          }
+          items.splice(i,1);
+        }
+      }
+      ctx.font='48px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🐱',kitten.x,kitten.y);
+      ctx.fillStyle='#2b5949'; ctx.fillRect(0,c.height-18,c.width,18);
+      raf=requestAnimationFrame(loop);
+    }
+    raf=requestAnimationFrame(loop);
+  }
+
+  function createDecorations(){
+    const sf=document.getElementById('snowflakes');
+    for(let i=0;i<36;i++){ const s=document.createElement('span'); s.className='snowflake'; s.textContent=['❄','❅','❆','✧'][i%4]; s.style.left=(Math.random()*100)+'vw'; s.style.fontSize=(Math.random()*9+7)+'px'; const d=8+Math.random()*10; s.style.animationDuration=d+'s'; s.style.animationDelay=(-Math.random()*d)+'s'; s.style.setProperty('--drift',(Math.random()*60-30)+'px'); sf.appendChild(s); }
+    const tl=document.getElementById('treeLights');
+    const lightRows=[{xs:41,xe:59,yb:19.5,sag:1.8,n:5},{xs:32,xe:68,yb:36.5,sag:2.4,n:8},{xs:24,xe:76,yb:54,sag:2.8,n:11},{xs:15,xe:85,yb:71.5,sag:3.2,n:14}];
+    let chaseOrder=0;
+    const chaseLights=[];
+    for(let row=lightRows.length-1;row>=0;row--){
+      const g=lightRows[row];
+      for(let step=0;step<g.n;step++){
+        const i=(row % 2 === 1)?g.n-1-step:step;
+        const t=i/(g.n-1),dot=document.createElement('span');
+        const bulbColors=['gold','red','green'];
+        const randomColor=bulbColors[Math.floor(Math.random()*bulbColors.length)];
+        dot.className='tree-light '+(Math.random()<.34?randomColor:bulbColors[(row+i)%3]);
+        dot.style.left=(g.xs+(g.xe-g.xs)*t).toFixed(1)+'%';
+        dot.style.top=(g.yb+4*g.sag*t*(1-t)).toFixed(1)+'%';
+        // Chase order follows the garland around the tree, then climbs to the next row.
+        dot.dataset.chaseOrder=String(chaseOrder);
+        chaseLights.push(dot);
+        const twinkleDuration=row<=1?(2.0+Math.random()*1.4):(4.2+Math.random()*3.2);
+        dot.style.setProperty('--duration',twinkleDuration.toFixed(2)+'s');
+        dot.style.setProperty('--random-delay',(-Math.random()*8)+'s');
+        // In Twinkle mode, keep a scattered backbone of bulbs steadily glowing.
+        if((chaseOrder % 5 === 0) || (row===1 && i===3) || (row===3 && i===9)) dot.classList.add('steady-bulb');
+        tl.appendChild(dot);
+        chaseOrder++;
+      }
+    }
+    // Flow is split into two distinct phases: two complete chases, then
+    // two synchronized rounds of ALL bulbs on/off. During the off beats,
+    // dim bulb dots remain visible so the four garland outlines are retained.
+    let flowFrame=0;
+    let flowStart=0;
+    const flowCycle=chaseLights.length ? 11600+4400 : 16000;
+    function updateFlowLights(now){
+      if(!tl.classList.contains('mode-flow')){flowFrame=0;return;}
+      const t=(now-flowStart)%flowCycle;
+      if(t<11600){
+        const roundTime=t%5800;
+        const head=(roundTime/5800)*chaseLights.length;
+        // A broad, soft tail keeps several bulbs glowing behind the moving head.
+        // The eased falloff makes it feel like a fading garland, not a single snake-like point.
+        const tail=14;
+        chaseLights.forEach((dot,index)=>{
+          let age=(Math.floor(head)-index+chaseLights.length)%chaseLights.length;
+          const fraction=head-Math.floor(head);
+          age+=fraction;
+          let glow=0;
+          if(age<tail){
+            const fade=1-(age/tail);
+            glow=Math.pow(fade,.82);
+          }
+          const opacity=.16+glow*.84;
+          dot.style.opacity=opacity.toFixed(3);
+          dot.style.transform=`translate(-50%,-50%) scale(${(.82+glow*.43).toFixed(3)})`;
+          dot.style.filter=`brightness(${(.9+glow*.62).toFixed(3)})`;
+        });
+      }else{
+        // Eight equal beats: ON/OFF/ON/OFF, repeated twice.
+        const beat=Math.floor((t-11600)/550);
+        const isOn=beat%2===0;
+        chaseLights.forEach(dot=>{
+          dot.style.opacity=isOn?'1':'.16';
+          dot.style.transform=isOn?'translate(-50%,-50%) scale(1.12)':'translate(-50%,-50%) scale(.82)';
+          dot.style.filter=isOn?'brightness(1.4)':'brightness(.9)';
+        });
+      }
+      flowFrame=requestAnimationFrame(updateFlowLights);
+    }
+    function startFlowLights(){
+      if(flowFrame) cancelAnimationFrame(flowFrame);
+      flowStart=performance.now();
+      flowFrame=requestAnimationFrame(updateFlowLights);
+    }
+    const lightModeKey='kittenXmasLightMode';
+    function setLightMode(mode){
+      const valid=['flow','steady','random'];
+      if(!valid.includes(mode)) mode='flow';
+      tl.classList.remove(...valid.map(x=>'mode-'+x));
+      tl.classList.add('mode-'+mode);
+      if(mode==='flow') startFlowLights();
+      else {
+        if(flowFrame){cancelAnimationFrame(flowFrame);flowFrame=0;}
+        // Clear per-frame inline styles left by Flow so CSS cannot inherit
+        // a dimmed chase frame when switching to Steady or Twinkle.
+        chaseLights.forEach(dot=>{
+          dot.style.opacity='';
+          dot.style.transform='';
+          dot.style.filter='';
+        });
+        if(mode==='steady'){
+          chaseLights.forEach(dot=>{
+            dot.style.opacity='1';
+            dot.style.transform='translate(-50%,-50%) scale(1)';
+            dot.style.filter='brightness(1.12)';
+          });
+        }
+      }
+      document.querySelectorAll('.light-mode-btn').forEach(btn=>{
+        const active=btn.dataset.lightMode===mode;
+        btn.classList.toggle('active',active);
+        btn.setAttribute('aria-pressed',String(active));
+      });
+      try{localStorage.setItem(lightModeKey,mode);}catch(_){}
+    }
+    document.querySelectorAll('.light-mode-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>setLightMode(btn.dataset.lightMode));
+    });
+    let savedLightMode='flow';
+    try{savedLightMode=localStorage.getItem(lightModeKey)||'flow';}catch(_){}
+    setLightMode(savedLightMode);
+  }
+
+  // Unlock BGM on the first user gesture anywhere on the page
+  ['pointerdown','touchstart','click'].forEach(ev=>{
+    document.addEventListener(ev, unlockInitialBgm, { passive:true });
+  });
+
+  document.getElementById('audioToggleBtn').onclick=()=>document.getElementById('audioMenu').classList.toggle('open');
+  document.addEventListener('click',(e)=>{ if(!document.getElementById('audioWidget').contains(e.target)) document.getElementById('audioMenu').classList.remove('open'); });
+  document.querySelectorAll('.audio-option').forEach(b=>b.onclick=()=>{
+    audioMode=b.dataset.mode; try{localStorage.setItem('kittenXmasAudioMode',audioMode);}catch(_){}
+    document.querySelectorAll('.audio-option').forEach(x=>x.classList.toggle('active',x===b));
+    document.getElementById('audioToggleBtn').textContent={all:'🔊',sfx:'✨',music:'🎶',off:'🔇'}[audioMode];
+    const active=document.querySelector('.screen.active')?.id||'menu'; syncBgm(active);
+    document.getElementById('audioMenu').classList.remove('open');
+  });
+  document.getElementById('btnPlay').onclick=()=>{sfx('play');startGame();};
+  document.getElementById('btnGameHome').onclick=()=>{running=false;if(raf)cancelAnimationFrame(raf);document.onkeydown=null;const c=document.getElementById('gameCanvas');c.ontouchstart=null;c.ontouchmove=null;c.ontouchend=null;sfx('back');showScreen('menu');};
+  document.getElementById('btnRetry').onclick=()=>{sfx('play');startGame();};
+  document.getElementById('treeContinue').onclick=()=>{sfx('play');startGame();};
+  document.getElementById('btnShop').onclick=()=>{sfx('shop');showScreen('shop');};
+  document.getElementById('btnOverShop').onclick=()=>{sfx('shop');showScreen('shop');};
+  document.getElementById('treeToShop').onclick=()=>{sfx('shop');showScreen('shop');};
+  document.getElementById('btnTree').onclick=()=>{sfx('tree');showScreen('tree');};
+  document.getElementById('shopToTree').onclick=()=>{sfx('tree');showScreen('tree');};
+  document.getElementById('btnOverMenu').onclick=()=>{sfx('back');showScreen('menu');};
+  document.getElementById('shopToMenu').onclick=()=>{sfx('back');showScreen('menu');};
+  document.getElementById('treeToMenu').onclick=()=>{sfx('back');showScreen('menu');};
+  document.getElementById('shopPrev').onclick=()=>{sfx('back');shopPage--;renderShop();};
+  document.getElementById('shopNext').onclick=()=>{sfx('shop');shopPage++;renderShop();};
+  document.getElementById('btnAddText').onclick=()=>{document.getElementById('treeTextInput').value='';document.getElementById('textModal').classList.add('open');};
+  document.getElementById('btnCancelText').onclick=()=>document.getElementById('textModal').classList.remove('open');
+  document.querySelectorAll('.color-swatch').forEach(s=>s.onclick=()=>{textColor=s.dataset.color;document.querySelectorAll('.color-swatch').forEach(x=>x.classList.toggle('active',x===s));});
+  document.getElementById('btnConfirmText').onclick=()=>{const v=document.getElementById('treeTextInput').value.trim();if(!v)return;treeTexts.push({id:Date.now(),text:v,color:textColor,x:50,y:52});save();sfx('place');document.getElementById('textModal').classList.remove('open');renderTexts();};
+
+  // Sync saved audioMode icon on load
+  const iconMap = {all:'🔊',sfx:'✨',music:'🎶',off:'🔇'};
+  document.getElementById('audioToggleBtn').textContent = iconMap[audioMode] || '🔊';
+  document.querySelectorAll('.audio-option').forEach(x=>x.classList.toggle('active', x.dataset.mode === audioMode));
+
+  createDecorations(); updateBalances(); renderShop(); renderTree();
+})();
+</script>
+</body>
+</html>
