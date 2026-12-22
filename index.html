@@ -1599,8 +1599,9 @@
 
   function audioCandidates(src){
     const name = String(src || '').split('/').pop();
-    // The project stores audio in the Audio folder; keep a root fallback for older layouts.
-    return [`Audio/${name}`, name];
+    // GitHub Pages currently stores the MP3 files beside index.html.
+    // Try the confirmed root path first; keep Audio/ as a fallback for alternate layouts.
+    return [name, `Audio/${name}`];
   }
   function safeAudio(src){
     try{
@@ -1611,7 +1612,7 @@
       a.volume = 0.55;
       a.dataset.audioCandidates = JSON.stringify(candidates);
       a.dataset.audioCandidateIndex = '0';
-      a.src = candidates[0];
+      // Register the fallback handler before assigning src so a fast error cannot be missed.
       a.addEventListener('error', ()=>{
         const list = JSON.parse(a.dataset.audioCandidates || '[]');
         const next = Number(a.dataset.audioCandidateIndex || 0) + 1;
@@ -1621,6 +1622,8 @@
           a.load();
         }
       });
+      a.src = candidates[0];
+      a.load();
       return a;
     }catch(_){ return null; }
   }
@@ -2189,9 +2192,11 @@
   }
 
   // Unlock BGM on the first user gesture anywhere on the page
-  ['pointerdown','touchstart','click'].forEach(ev=>{
+  ['pointerdown','touchstart'].forEach(ev=>{
     document.addEventListener(ev, unlockInitialBgm, { passive:true });
   });
+  // Capture the trusted click before individual button handlers change screens or close menus.
+  document.addEventListener('click', unlockInitialBgm, true);
 
   document.getElementById('audioToggleBtn').onclick=()=>document.getElementById('audioMenu').classList.toggle('open');
   document.addEventListener('click',(e)=>{ if(!document.getElementById('audioWidget').contains(e.target)) document.getElementById('audioMenu').classList.remove('open'); });
