@@ -1666,7 +1666,7 @@
     else if(name==='poor'){ tone(620,t,.20,{type:'triangle',gain:.38,slide:.78}); tone(440,t+.17,.24,{type:'sine',gain:.30,slide:.9}); }
     else { (seq[name]||[]).forEach(([f,at,d])=>tone(f,t+at,d,{type:(name==='place'||name==='tree')?'sine':'triangle',gain:.14})); }
   }
-  function syncBgm(screenId){
+  function syncBgm(screenId, restartMenuTrack=false){
     if(!bgmTracks){
       bgmTracks={
         menu:safeAudio('jingle-bells.mp3'),
@@ -1679,8 +1679,10 @@
     Object.entries(bgmTracks).forEach(([k,a])=>{
       if(!a) return;
       if(k===want && allow){
-        if(screenId==='gameover' && k==='menu'){
-          try{ a.pause(); a.currentTime=0; }catch(_){}
+        // Restart Jingle Bells only on the one-time transition into the results screen.
+        // Global page gestures call syncBgm without this flag, so blank-area taps never restart it.
+        if(restartMenuTrack && k==='menu'){
+          try{ a.currentTime=0; }catch(_){}
         }
         // Do not restart a track that is already playing; retry on the next user gesture if blocked.
         if(a.paused){
@@ -1702,20 +1704,32 @@
     if(audioCtx && audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
   }
   function playMeow(){
+    // The repository stores meow.mp3 beside index.html, just like the BGM files.
     if(audioMode==='off'||audioMode==='music') return;
     try{
       if(!meowAudio){
-        meowAudio = new Audio('Audio/meow.mp3');
-        meowAudio.preload='auto'; meowAudio.volume=0.85;
-        meowAudio.addEventListener('error', ()=>{ meowAudio.src='meow.mp3'; meowAudio.load(); });
+        meowAudio = new Audio();
+        meowAudio.preload='auto';
+        meowAudio.volume=0.85;
+        // Register fallback before loading, so even a fast 404 is caught.
+        meowAudio.addEventListener('error', ()=>{
+          if(!meowAudio.dataset.triedAudioFolder){
+            meowAudio.dataset.triedAudioFolder='1';
+            meowAudio.src='Audio/meow.mp3';
+            meowAudio.load();
+          }
+        });
+        meowAudio.src='meow.mp3';
+        meowAudio.load();
       }
-      meowAudio.currentTime = 0;
-      meowAudio.play().catch(()=>{
-        const c=ensureCtx(); if(!c) return;
-        const t=c.currentTime+0.01;
-        tone(680,t,.14,{type:'triangle',gain:.14,slide:1.35});
-        tone(910,t+.13,.22,{type:'sine',gain:.12,slide:.68});
-      });
+      try{ meowAudio.pause(); meowAudio.currentTime=0; }catch(_){}
+      const result=meowAudio.play();
+      if(result && typeof result.catch==='function'){
+        result.catch(()=>{
+          // A rejected media play should not silently substitute a different sound.
+          // A later tap retries the actual meow audio after the browser unlocks media.
+        });
+      }
     }catch(_){}
   }
   function save(){ try{ localStorage.setItem('kittenXmasGinger',String(totalGinger)); localStorage.setItem('kittenXmasPresents',String(totalPresents)); localStorage.setItem('kittenXmasOwnedV2',JSON.stringify(owned)); localStorage.setItem('kittenXmasTreeV2',JSON.stringify(treeDecor)); localStorage.setItem('kittenXmasTextsV1',JSON.stringify(treeTexts)); }catch(_){} }
@@ -1723,7 +1737,11 @@
   function showScreen(id){
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
-    updateBalances(); syncBgm(id==='gingerHouse'?'tree':id);
+    updateBalances(); syncBgm(id==='gingerHouse'?'tree':id, id==='gameover');
+    if(id==='menu'){
+      const bubble=document.getElementById('tapMeBubble');
+      if(bubble) bubble.classList.remove('hidden');
+    }
     if(id==='shop') renderShop();
     if(id==='tree') renderTree();
     if(id==='gingerHouse' && window.syncGingerCookies) window.syncGingerCookies(totalGinger);
