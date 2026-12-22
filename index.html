@@ -43,7 +43,7 @@
   .game-home-btn:active { transform:scale(.94); }
   #gameCanvas { display:block; border-radius:14px; touch-action:none; }
   .game-ui { position:absolute; z-index:2; top:8px; left:52px; right:52px; height:40px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:1.04rem; font-weight:800; pointer-events:none; text-shadow:0 2px 5px rgba(0,0,0,.35); }
-  .lives { color:#ff9caf; } .game-balance { color:var(--gold); }
+  .lives { color:#ff9caf; } .game-balance { color:var(--gold); display:flex; align-items:center; gap:5px; font-size:1rem; line-height:1; white-space:nowrap; }
   #shop,#tree { overflow-y:auto; justify-content:flex-start; padding-top:28px; padding-bottom:26px; }
   .shop-balance { color:var(--gold); font-weight:800; margin:3px 0 16px; }
   .shop-items { display:grid; grid-template-columns:repeat(3,minmax(78px,1fr)); gap:10px; width:min(100%,360px); margin:0 auto 18px; }
@@ -189,7 +189,208 @@
   }
   .game-toast.show { opacity:1; }
 
+
+  .tree-heading { display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap; }
+  .tree-house-entry { display:inline-flex; width:1em; height:1em; align-items:center; justify-content:center; vertical-align:middle; cursor:pointer; }
+  .tree-house-entry svg { width:1em; height:1em; display:block; }
+  .ginger-game-balance { display:inline-flex; align-items:center; gap:3px; margin-left:2px; color:#ffd84d; font-size:1em; line-height:1; }
+  .ginger-game-balance svg { width:1em; height:1em; display:block; flex:0 0 1em; }
+  #gameGingerIcon { display:inline-flex; align-items:center; width:1em; height:1em; }
+  #gingerHouse.screen.active { display:flex; }
+  #gingerHouse .page-title .tree-mark { cursor:pointer; }
 </style>
+<style id="gingerHouseStyles">
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  :root { --gold:#ffd84d; --mint:#55e6b0; --pink:#ff8fb4; }
+  .page-heading { width:min(100%,420px); flex:0 0 auto; text-align:center; padding:2px 4px 3px; }
+  .page-title { display:flex; align-items:center; justify-content:center; gap:7px; color:var(--gold); font-size:1.18rem; font-weight:900; line-height:1.25; }
+  .page-title svg { width:30px; height:30px; flex:0 0 30px; display:block; }
+  .tree-mark { width:30px; height:30px; flex:0 0 30px; display:inline-flex; align-items:center; justify-content:center; font-size:30px; line-height:1; }
+  .page-subtitle { margin-top:4px; color:rgba(235,244,255,.82); font-size:.70rem; line-height:1.25; }
+
+
+  /* 顶部紧凑状态栏 */
+  .top-bar {
+    width: min(100%, 420px); flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 12px; border-radius: 14px; background: rgba(10, 18, 34, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .cookie-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.98rem; font-weight: 800; color: var(--gold);
+  }
+
+  /* 姜饼屋展示与自由布置舞台（自适应一屏高度） */
+  .stage-card {
+    position: relative; width: min(100%, 420px); flex: 1 1 auto; min-height: 220px;
+    border-radius: 20px; overflow: hidden;
+    background: radial-gradient(circle at 50% 24%, #153563 0%, #0d2447 68%, #091a36 100%);
+    border: 1.5px solid rgba(255, 216, 77, 0.45);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  }
+  .stage-hint {
+    position: absolute; top: 7px; left: 0; right: 0; text-align: center;
+    font-size: 0.72rem; color: rgba(235, 244, 255, 0.82); pointer-events: none; z-index: 2;
+  }
+  .house-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;
+  }
+
+  /* 屋檐立体糖果灯串 */
+  .house-lights { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .h-bulb {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    animation: bulbTwinkle var(--dur, 2.5s) ease-in-out infinite;
+    animation-delay: var(--del, 0s);
+  }
+  .h-bulb::after {
+    content: ""; position: absolute; top: 1.5px; left: 1.8px;
+    width: 2.6px; height: 2px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.88); transform: rotate(-25deg);
+  }
+  @keyframes bulbTwinkle {
+    0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(0.9); filter: brightness(0.95); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); filter: brightness(1.32); }
+  }
+
+  /* 自由拖拽装饰层 */
+  .decor-layer { position: absolute; inset: 0; z-index: 4; touch-action: none; }
+  .placed-decor {
+    position: absolute; left: 0; top: 0; width: 48px; height: 48px;
+    margin-left: -24px; margin-top: -24px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: grab; touch-action: none; will-change: transform;
+    border-radius: 12px; border: 1.5px solid transparent;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.25));
+    font-size: 32px; line-height: 1;
+  }
+  .placed-decor.selected {
+    border-color: var(--gold); background: rgba(255, 216, 77, 0.16);
+    box-shadow: 0 0 12px rgba(255, 216, 77, 0.35);
+  }
+  .placed-decor:active { cursor: grabbing; }
+
+  /* 选中摆件时的底部微调浮动栏 */
+  .decor-controls {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    z-index: 6; display: none; align-items: center; gap: 8px;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(11, 20, 38, 0.92); border: 1.5px solid var(--gold);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .decor-controls.show { display: flex; }
+  .ctrl-btn {
+    border: 0; background: rgba(255, 255, 255, 0.14); color: #fff;
+    width: 28px; height: 28px; border-radius: 50%; font-size: 0.95rem; font-weight: 800; cursor: pointer;
+  }
+  .ctrl-btn.del { background: rgba(225, 29, 72, 0.82); }
+  .scale-tag { font-size: 0.78rem; font-weight: 800; color: var(--gold); min-width: 36px; text-align: center; }
+
+  /* 底部单屏横向滑动定制坞（模仿 My Tree 零上下滚动体验） */
+  .dock-panel {
+    width: min(100%, 420px); flex: 0 0 218px; height:218px; min-height:218px;
+    background: rgba(14, 24, 44, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px;
+    padding: 8px 10px 9px;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  /* 横向可滑动分类胶囊栏 */
+  .cat-bar {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .cat-bar::-webkit-scrollbar { display: none; }
+  .cat-pill {
+    flex: 0 0 auto; padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06); color: #dce8fa;
+    font-size: 0.76rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .cat-pill.active {
+    background: linear-gradient(145deg, #c91d43, #8e1234);
+    border-color: var(--gold); color: #fff;
+  }
+
+  /* 颜色快捷圆点条（仅门/窗分类时在单行内紧凑显示） */
+  .sub-swatch-bar {
+    display: none; height:30px; min-height:30px; box-sizing:border-box;
+    align-items: center; gap: 8px; overflow:hidden;
+    padding: 0 2px 5px; font-size: 0.72rem; color: #cbd5e1;
+  }
+  .sub-swatch-bar.show { display:flex; }
+  .text-tools { display:flex; align-items:center; gap:8px; width:100%; height:100%; padding:4px 2px; }
+  .text-entry { min-width:0; flex:1; width:auto; height:25px; border:1px solid rgba(255,255,255,.25); border-radius:7px; background:#132743; color:#fff; padding:0 6px; font-size:11px; outline:none; }
+  .text-color { width:25px; height:25px; padding:0; border:1px solid rgba(255,255,255,.3); border-radius:6px; background:transparent; flex:0 0 25px; }
+  .placed-text { width:auto; min-width:36px; height:auto; min-height:28px; padding:2px 5px; white-space:pre-wrap; overflow-wrap:anywhere; font-weight:900; line-height:1.15; text-align:center; border-radius:7px; }
+  .swatch {
+    width: 21px; height: 21px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.35); cursor: pointer; flex: 0 0 auto;
+  }
+  .swatch.active {
+    border-color: #fff; transform: scale(1.16);
+    box-shadow: 0 0 8px rgba(255,255,255,0.75);
+  }
+
+  /* 底部横向滑动卡片轨道（一屏所见即所得） */
+  .h-scroll-track {
+    display: flex; height:112px; min-height:112px; gap: 8px; overflow-x: auto; padding: 2px 2px 4px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .h-scroll-track::-webkit-scrollbar { display: none; }
+
+  .dock-card {
+    flex: 0 0 88px; min-width:88px; height:104px; scroll-snap-align: start;
+    padding: 7px 5px; border-radius: 13px; text-align: center; cursor: pointer;
+    background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 255, 255, 0.14);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
+  }
+  .dock-card:active { transform: scale(0.95); }
+  .dock-card.active {
+    border-color: var(--gold); background: rgba(255, 216, 77, 0.18);
+  }
+  .dock-icon {
+    height: 36px; display: flex; align-items: center; justify-content: center;
+    font-size: 26px; line-height: 1;
+  }
+  .dock-title {
+    font-size: 0.68rem; font-weight: 800; color: #fff;
+    white-space:normal; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:1.55em; max-width:78px;
+  }
+  .dock-sub { font-size: 0.65rem; font-weight: 800; color: var(--gold); white-space:nowrap; }
+  .ginger-cost { display:inline-flex; align-items:center; justify-content:center; gap:2px; white-space:nowrap; }
+  .ginger-cost svg { width:17px; height:17px; display:block; flex:0 0 17px; }
+  .dock-sub.locked { color: var(--gold); }
+  .dock-sub.owned { color: var(--mint); }
+
+  .toast {
+    position: fixed; top: 50px; left: 50%; transform: translateX(-50%);
+    background: rgba(201, 29, 67, 0.94); border: 1px solid var(--gold);
+    padding: 5px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 800;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 30;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-height:740px) {
+    body { padding-top:5px; padding-bottom:6px; gap:5px; }
+    .page-title { font-size:1.08rem; }
+    .dock-panel { flex-basis:206px; height:206px; min-height:206px; }
+    .h-scroll-track { height:102px; min-height:102px; }
+    .dock-card { height:96px; }
+  }
+
+  #gingerHouse { padding: 0; justify-content:stretch; align-items:stretch; text-align:left; }
+  #gingerHouse .ginger-app { width:100%; height:100%; min-height:0; display:flex; flex-direction:column; align-items:center; padding:8px 10px 10px; gap:7px; overflow:hidden; }
+  #gingerHouse .page-heading,#gingerHouse .stage-card,#gingerHouse .dock-panel { width:min(100%,420px); }
+  #gingerHouse .page-heading { flex:0 0 auto; }
+  #gingerHouse .stage-card { flex:1 1 auto; min-height:120px; }
+  #gingerHouse .dock-panel { flex:0 0 218px; }
+  #gingerHouse .toast { top:58px; }
+</style>
+
+
 </head>
 <body>
 <div class="snowflakes" id="snowflakes" aria-hidden="true"></div>
@@ -218,7 +419,7 @@
 
 <section class="screen" id="game">
   <button class="game-home-btn" id="btnGameHome" type="button" aria-label="Return to Home">⬅</button>
-  <div class="game-ui"><div class="lives">❤️ <span id="livesDisplay">3</span></div><div class="game-balance">🎁 <span id="presentsDisplay">0</span></div></div>
+  <div class="game-ui"><div class="lives">❤️ <span id="livesDisplay">3</span></div><div class="game-balance">🎁 <span id="presentsDisplay">0</span> <span class="ginger-game-balance"><span id="gameGingerIcon"></span> x <span id="gingerDisplay">0</span></span></div></div>
   <div class="game-buffs" id="gameBuffs"></div>
   <div class="game-toast" id="gameToast"></div>
   <canvas id="gameCanvas"></canvas>
@@ -252,7 +453,7 @@
 </section>
 
 <section class="screen" id="tree">
-  <h2>🎄 My Christmas Tree</h2>
+  <h2 class="tree-heading"><span class="tree-house-entry" id="treeHouseEntry" aria-label="进入姜饼屋"></span><span>🎄</span> My Christmas Tree</h2>
   <p class="tree-instructions">Tap ornaments to place, or drag text anywhere on the tree!</p>
   <div class="light-mode-picker" role="group" aria-label="Christmas light style">
     <button class="light-mode-btn" type="button" data-light-mode="flow">✨ Flow</button>
@@ -294,6 +495,9 @@
       <button type="button" class="color-swatch" data-color="#b47cff" style="background:#b47cff" title="Purple"></button>
       <button type="button" class="color-swatch" data-color="#55e6b0" style="background:#55e6b0" title="Mint"></button>
       <button type="button" class="color-swatch" data-color="#ff6b6b" style="background:#ff6b6b" title="Red"></button>
+      <label title="自定义颜色" style="display:inline-flex;align-items:center;gap:6px;color:#dce8fa;font-size:.82rem;font-weight:700;">
+        自定义 <input type="color" id="treeCustomTextColor" value="#ffd84d" style="width:30px;height:30px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:7px;background:transparent;cursor:pointer;">
+      </label>
     </div>
     <div class="btn-row">
       <button class="btn secondary" id="btnCancelText" type="button">Cancel</button>
@@ -302,6 +506,1050 @@
   </div>
 </div>
 
+<section class="screen" id="gingerHouse"><div class="ginger-app"><div class="toast" id="toast"></div>
+
+<div class="page-heading">
+  <div class="page-title"><span class="tree-mark" aria-hidden="true">🎄</span><span id="headingGingerIcon"></span><span>My gingerbread house</span></div>
+  <div class="page-subtitle">Tap ornaments to decorate, or drag them anywhere on your gingerbread house!</div>
+</div>
+
+<div class="stage-card" id="stageCard">
+  <svg class="house-svg" id="houseSvg" viewBox="0 0 400 375" preserveAspectRatio="none"></svg>
+  <div class="house-lights" id="houseLights"></div>
+  <div class="decor-layer" id="decorLayer"></div>
+  <div class="decor-controls" id="decorControls">
+    <button class="ctrl-btn" id="btnZoomOut" type="button" title="缩小">－</button>
+    <span class="scale-tag" id="scaleTag">1.0x</span>
+    <button class="ctrl-btn" id="btnZoomIn" type="button" title="放大">＋</button>
+    <button class="ctrl-btn" id="btnBringFront" type="button" title="移到最上层">⬆️</button>
+    <button class="ctrl-btn" id="btnEditText" type="button" title="修改文字和颜色" style="display:none;">✏️</button>
+    <button class="ctrl-btn del" id="btnDelDecor" type="button" title="删除">✕</button>
+  </div>
+  <div id="textEditModal" style="display:none;position:absolute;inset:0;z-index:10;background:rgba(9,20,40,0.65);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:min(100%,300px);background:#122442;border:1.5px solid var(--gold);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 25px rgba(0,0,0,0.5);">
+      <div style="font-size:0.84rem;font-weight:800;color:var(--gold);text-align:center;">修改文字与颜色</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input id="editTextVal" type="text" maxlength="36" style="flex:1;min-width:0;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,0.28);background:#0c1930;color:#fff;padding:0 8px;font-size:13px;outline:none;">
+        <input id="editTextColor" type="color" style="width:32px;height:32px;border:1px solid rgba(255,255,255,0.3);border-radius:8px;background:transparent;padding:0;">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="btnCancelEditText" type="button" style="border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.08);color:#dce8fa;padding:5px 12px;border-radius:999px;font-size:0.76rem;font-weight:800;cursor:pointer;">取消</button>
+        <button id="btnSaveEditText" type="button" style="border:0;background:linear-gradient(145deg,#c91d43,#8e1234);color:#fff;padding:5px 14px;border-radius:999px;font-size:0.76rem;font-weight:800;cursor:pointer;">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 底部单屏横向滑动定制坞（无需上下滚动） -->
+<div class="dock-panel">
+  <div class="dock-balance" style="height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 2px 5px;">
+    <span class="cookie-pill"><span id="topGingerIcon"></span><strong id="cookieCount">60</strong></span>
+  </div>
+  <div class="cat-bar" id="catBar">
+    <button class="cat-pill active" data-cat="decor" type="button">🍪 装饰摆件</button>
+    <button class="cat-pill" data-cat="base" type="button">🍫 屋顶口味</button>
+    <button class="cat-pill" data-cat="roof" type="button">〰️ 糖霜彩带</button>
+    <button class="cat-pill" data-cat="door" type="button">🚪 门造型</button>
+    <button class="cat-pill" data-cat="win" type="button">🪟 窗户</button>
+    <button class="cat-pill" data-cat="chimney" type="button">🧱 烟囱</button>
+    <button class="cat-pill" data-cat="light" type="button">💡 灯串</button>
+    <button class="cat-pill" data-cat="text" type="button">✍️ 文字</button>
+  </div>
+
+  <div class="sub-swatch-bar" id="subSwatchBar"></div>
+  <div class="h-scroll-track" id="dockTrack"></div>
+</div>
+
+</div></section>
+<script id="gingerHouseScript">
+(function(){
+  window.kittenGingerSvg = function(size = 38) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+      <g stroke="#ffffff" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" fill="#ffffff">
+        <circle cx="32" cy="17" r="11.5"/>
+        <path d="M13 30c-4.2 0-6.2 4.8-2.8 7.6l9.2 5.6-3.2 13c-.8 3.6 3.4 5.8 6 3.4L32 51.5l9.8 8.1c2.6 2.4 6.8.2 6-3.4l-3.2-13 9.2-5.6c3.4-2.8 1.4-7.6-2.8-7.6H13z"/>
+      </g>
+      <circle cx="32" cy="17" r="11.5" fill="#d97724"/>
+      <path d="M13 30c-4.2 0-6.2 4.8-2.8 7.6l9.2 5.6-3.2 13c-.8 3.6 3.4 5.8 6 3.4L32 51.5l9.8 8.1c2.6 2.4 6.8.2 6-3.4l-3.2-13 9.2-5.6c3.4-2.8 1.4-7.6-2.8-7.6H13z" fill="#d97724"/>
+      <path d="M24 10.5q4 2.8 8 0q4 2.8 8 0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="27.5" cy="15.5" r="2.2" fill="#2b1708"/><circle cx="36.5" cy="15.5" r="2.2" fill="#2b1708"/>
+      <circle cx="26.8" cy="14.8" r="0.8" fill="#ffffff"/><circle cx="35.8" cy="14.8" r="0.8" fill="#ffffff"/>
+      <ellipse cx="24.5" cy="18.2" rx="2.3" ry="1.3" fill="#ff758f"/>
+      <ellipse cx="39.5" cy="18.2" rx="2.3" ry="1.3" fill="#ff758f"/>
+      <path d="M27.5 20.5q4.5 3.6 9 0" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M13.5 32.5q2.5 2.5 4.5 0M46 32.5q2.5 2.5 4.5 0M18.5 52.5q3-2 5.5 0M40 52.5q3-2 5.5 0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="32" cy="31.5" r="3.4" fill="#ff3b6b" stroke="#ffffff" stroke-width="1.5"/>
+      <circle cx="32" cy="40.5" r="3.4" fill="#10b981" stroke="#ffffff" stroke-width="1.5"/>
+    </svg>`;
+  }
+  const gingerSvg = window.kittenGingerSvg;
+
+  function gingerCostHTML(amount) {
+    return `<span class="ginger-cost">${gingerSvg(17)}<span>×${amount}</span></span>`;
+  }
+
+  function snowmanSvg(size = 38) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+      <line x1="21" y1="36" x2="12" y2="28" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <line x1="15" y1="31" x2="12" y2="33" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="43" y1="36" x2="52" y2="28" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <line x1="49" y1="31" x2="52" y2="33" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="32" cy="44" r="14.5" fill="#f1f5f9"/>
+      <circle cx="32" cy="24.5" r="10.5" fill="#f8fafc"/>
+      <ellipse cx="32" cy="15" rx="13" ry="2.6" fill="#475569"/>
+      <rect x="23.5" y="5" width="17" height="10" rx="2" fill="#475569"/>
+      <rect x="23.5" y="11.5" width="17" height="2.6" fill="#e11d48"/>
+      <circle cx="28" cy="22.5" r="1.8" fill="#1e293b"/>
+      <circle cx="36" cy="22.5" r="1.8" fill="#1e293b"/>
+      <polygon points="32,24.2 37.5,25.5 32,26.8" fill="#f97316"/>
+      <path d="M28.5 28.5q3.5 2.4 7 0" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="32" cy="39.5" r="2" fill="#1e293b"/>
+      <circle cx="32" cy="46.5" r="2" fill="#1e293b"/>
+    </svg>`;
+  }
+
+  function reindeerSvg(size = 40) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+      <path d="M23 19 L18 8 M18 13 L14 11 M20 10 L23 7 M41 19 L46 8 M46 13 L50 11 M44 10 L41 7" stroke="#78350f" stroke-width="2.8" stroke-linecap="round"/>
+      <ellipse cx="19" cy="22" rx="4.5" ry="2.6" transform="rotate(-25 19 22)" fill="#b45309"/>
+      <ellipse cx="45" cy="22" rx="4.5" ry="2.6" transform="rotate(25 45 22)" fill="#b45309"/>
+      <rect x="22" y="36" width="20" height="17" rx="8" fill="#b45309"/>
+      <rect x="23" y="49" width="5" height="9" rx="2.5" fill="#92400e"/>
+      <rect x="36" y="49" width="5" height="9" rx="2.5" fill="#92400e"/>
+      <circle cx="32" cy="27" r="12" fill="#c26318"/>
+      <ellipse cx="32" cy="31" rx="7" ry="5" fill="#fde68a"/>
+      <circle cx="27.5" cy="24.5" r="2" fill="#1e293b"/>
+      <circle cx="36.5" cy="24.5" r="2" fill="#1e293b"/>
+      <circle cx="32" cy="29.5" r="3.4" fill="#ef4444"/>
+      <circle cx="30.8" cy="28.3" r="1" fill="#ffffff"/>
+      <path d="M23 39 Q32 43 41 39" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="32" cy="42" r="2.6" fill="#ffd84d"/>
+    </svg>`;
+  }
+
+  function sleighSvg(size = 42) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+      <path d="M10 49 H50 Q57 49 57 42" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="20" y1="42" x2="20" y2="49" stroke="#fbbf24" stroke-width="3"/>
+      <line x1="40" y1="42" x2="40" y2="49" stroke="#fbbf24" stroke-width="3"/>
+      <path d="M12 24 C12 38 18 43 32 43 H46 C51 43 54 38 52 32 H34 C29 32 26 24 19 22 C15 21 12 22 12 24 Z" fill="#dc2626" stroke="#fde047" stroke-width="2"/>
+      <rect x="28" y="21" width="10" height="11" rx="2" fill="#10b981"/>
+      <line x1="33" y1="21" x2="33" y2="32" stroke="#ffd84d" stroke-width="2"/>
+      <rect x="39" y="24" width="9" height="8" rx="1.5" fill="#f472b6"/>
+      <line x1="43.5" y1="24" x2="43.5" y2="32" stroke="#fff" stroke-width="1.8"/>
+    </svg>`;
+  }
+
+  // 所有SVG与Emoji装饰字典
+  const DECOR_VISUALS = {
+    ginger: gingerSvg(38),
+    candy: `<svg width="34" height="34" viewBox="0 0 36 36"><path d="M12 31V13a8 8 0 0 1 16 0v3" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M12 31V13a8 8 0 0 1 16 0v3" fill="none" stroke="#e11d48" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="5 5"/></svg>`,
+    candyGreen: `<svg width="34" height="34" viewBox="0 0 36 36"><path d="M12 31V13a8 8 0 0 1 16 0v3" fill="none" stroke="#e11d48" stroke-width="6.5" stroke-linecap="round"/><path d="M12 31V13a8 8 0 0 1 16 0v3" fill="none" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="5 5"/></svg>`,
+    reindeer: reindeerSvg(38),
+    sleigh: sleighSvg(40),
+    snowman: snowmanSvg(38),
+    wreath: `<svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="19" r="11.5" fill="none" stroke="#22a05b" stroke-width="5.2" stroke-dasharray="7 3"/><circle cx="18" cy="19" r="11.5" fill="none" stroke="#6ee7a8" stroke-width="1.6" stroke-dasharray="3 9"/><circle cx="18" cy="7.5" r="2.6" fill="#ff3b5c"/><path d="M13 8.5l5 3.5 5-3.5" fill="none" stroke="#ffd84d" stroke-width="2" stroke-linecap="round"/></svg>`,
+    hat: `<svg width="34" height="34" viewBox="0 0 36 36"><path d="M7 25c2-11 10-18 18-17 4 .4 6 3.5 6 7-3-1.2-6-1-9 .5 2 3.2 3 6.2 3 9H7z" fill="#e11d48"/><rect x="5" y="23.5" width="25" height="6" rx="3" fill="#fff"/><circle cx="31" cy="15.5" r="3.6" fill="#fff"/></svg>`,
+    stocking: `<svg width="34" height="34" viewBox="0 0 36 36"><path d="M15 7h9v13.5c0 2.2 1.2 3.5 3.5 5 2.4 1.6 2.8 5.2.3 6.7-2.7 1.6-6.9 1.2-10.2-1-2.5-1.7-3.6-3.9-3.6-7.2V7z" fill="#dc2626"/><rect x="13" y="5.5" width="13" height="5.2" rx="2.4" fill="#fff"/><circle cx="21" cy="16" r="1.7" fill="#ffd84d"/><circle cx="19" cy="25" r="1.7" fill="#ffd84d"/></svg>`,
+    lollipop: `<svg width="34" height="34" viewBox="0 0 36 36"><rect x="17" y="18" width="2.4" height="14" rx="1" fill="#f8fafc"/><circle cx="18" cy="13" r="8" fill="#ff8fb4"/><path d="M18 13a4 4 0 1 1 4-4 6 6 0 1 1-6 6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    ribbon: '🎀',
+    rose: '🌹',
+    blossom: '🌼',
+    cherry: '🌸',
+    sunflower: '🌻',
+    shamrock: '☘️',
+    clover: '🍀',
+    pine: '🌲',
+    hyacinth: '🪻',
+    rock: '🪨',
+    snowflake: '❄️',
+    tulip: '🌷',
+    teddy: '🧸',
+    apple: '🍎',
+    choco: '🍫',
+    sweet: '🍬'
+  };
+
+  document.getElementById('topGingerIcon').innerHTML = gingerSvg(22);
+  document.getElementById('headingGingerIcon').innerHTML = gingerSvg(30);
+
+  let cookies = localStorage.getItem('kittenXmasGinger') === null ? 0 : (Number(localStorage.getItem('kittenXmasGinger')) || 0);
+  const state = {
+    activeCat: 'decor',
+    base: 'honey',
+    unlockedBases: ['classic', 'honey'],
+    door: 'arch', doorColor: '#e11d48', unlockedDoors: ['arch'],
+    win: 'square', winColor: '#ffffff', unlockedWins: ['square'],
+    roof: 'chocoGold', unlockedRoofs: ['xmas', 'chocoGold'],
+    chimney: 'brick', unlockedChimneys: ['brick'],
+    light: 'xmas', unlockedLights: ['xmas'],
+    unlockedDecors: [],
+    placed: [
+      { uid: 1, type: 'ginger', x: 95, y: 262, scale: 1.0 },
+      { uid: 2, type: 'snowman', x: 356, y: 256, scale: 0.95 }
+    ],
+    selectedUid: null
+  };
+
+  // 姜饼屋独立存档：保存外观、已解锁项目、摆件内容与位置。
+  const GINGER_HOUSE_SAVE_KEY = 'kittenXmasGingerHouseV1';
+  function saveGingerHouse() {
+    try {
+      const snapshot = { ...state, selectedUid: null };
+      localStorage.setItem(GINGER_HOUSE_SAVE_KEY, JSON.stringify(snapshot));
+      return true;
+    } catch (err) {
+      console.warn('Gingerbread house save failed:', err);
+      return false;
+    }
+  }
+  (function loadGingerHouse() {
+    try {
+      const raw = localStorage.getItem(GINGER_HOUSE_SAVE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return;
+      const arrayKeys = ['unlockedBases','unlockedDoors','unlockedWins','unlockedRoofs','unlockedChimneys','unlockedLights','unlockedDecors','placed'];
+      for (const key of arrayKeys) {
+        if (Array.isArray(saved[key])) state[key] = saved[key];
+      }
+      const valueKeys = ['activeCat','base','door','doorColor','win','winColor','roof','chimney','light'];
+      for (const key of valueKeys) {
+        if (typeof saved[key] === 'string') state[key] = saved[key];
+      }
+      if (typeof saved.light === 'string') state.light = saved.light;
+      if (!Array.isArray(state.placed)) state.placed = [];
+      state.selectedUid = null;
+    } catch (err) {
+      console.warn('Gingerbread house load failed:', err);
+    }
+  })();
+
+  // 1. 屋顶口味（将原来的海盐蓝替换为美味的香甜柠檬黄奶油顶）
+  const BASES = [
+    { id: 'classic', name: '姜饼屋原色', cost: 15, roofTop: '#b96a35', roofDark: '#8f4924', preview: '#b96a35' },
+    { id: 'honey', name: '马卡龙奶油黄', cost: 20, roofTop: '#ffe58a', roofDark: '#f4c95f', preview: '#ffe58a' },
+    { id: 'berry', name: '马卡龙草莓粉', cost: 25, roofTop: '#ffc0d5', roofDark: '#f19ab9', preview: '#ffc0d5' },
+    { id: 'matcha', name: '马卡龙抹茶绿', cost: 28, roofTop: '#c7dfad', roofDark: '#9fc58a', preview: '#c7dfad' },
+    { id: 'lavender', name: '马卡龙香芋紫', cost: 26, roofTop: '#d8c7ff', roofDark: '#b49cf2', preview: '#d8c7ff' }
+  ];
+
+  // 经典波浪糖霜保留原来的三款，另加四种独立造型；所有糖霜都限制在屋顶轮廓内。
+  const ROOFS = [
+    { id: 'chocoGold', name: '经典·浓醇巧克力波浪', cost: 6, kind: 'wave', c1: '#4a2511', c2: '#ffffff', c3: '#7c3f1d', c4: '#fef08a' },
+    { id: 'xmas', name: '经典·圣诞四色波浪', cost: 6, kind: 'wave', c1: '#f59e0b', c2: '#f43f5e', c3: '#ffffff', c4: '#10b981' },
+    { id: 'pink', name: '经典·甜心粉金波浪', cost: 9, kind: 'wave', c1: '#e11d48', c2: '#f59e0b', c3: '#ffffff', c4: '#fb7185' },
+    { id: 'pinkPurple', name: '甜心紫金波浪', cost: 9, kind: 'wave', c1: '#f43f5e', c2: '#f59e0b', c3: '#ffffff', c4: '#9d65e8' },
+    { id: 'cloud', name: '云朵滴落糖霜', cost: 11, kind: 'cloud', c1: '#fff8e7', c2: '#ffd7e7', c3: '#fff8e7', c4: '#ffd7e7' },
+    { id: 'piped', name: '奶油裱花波浪', cost: 12, kind: 'piped', c1: '#fff4d6', c2: '#ffd3e1', c3: '#fff4d6', c4: '#ffd3e1' },
+    { id: 'woven', name: '交叉编织糖霜', cost: 13, kind: 'woven', c1: '#fff8e7', c2: '#e8b6a0', c3: '#fff8e7', c4: '#e8b6a0' },
+    { id: 'stars', name: '星星与珍珠', cost: 14, kind: 'stars', c1: '#fff1a8', c2: '#ffffff', c3: '#ffd1e2', c4: '#ffffff' },
+    { id: 'scallop', name: '蕾丝扇贝糖霜', cost: 13, kind: 'scallop', c1: '#ffffff', c2: '#ffc2d6', c3: '#ffe58a', c4: '#ffffff' },
+    { id: 'swirl', name: '双色螺旋糖霜', cost: 14, kind: 'swirl', c1: '#ffffff', c2: '#ff6eb4', c3: '#7dd3fc', c4: '#ffd84d' },
+    { id: 'ribbonBow', name: '丝带蝴蝶结糖霜', cost: 15, kind: 'ribbonBow', c1: '#ff5ca8', c2: '#fff8e7', c3: '#ffd84d', c4: '#ff8fb4' }
+  ];
+
+  const DOORS = [
+    { id: 'arch', name: '圆弧拱门', cost: 5 },
+    { id: 'double', name: '经典双开门', cost: 8 },
+    { id: 'single', name: '雕花单开门', cost: 10 }
+  ];
+  // 门颜色：紫色改为温柔淡紫色 (#c4b5fd)
+  const DOOR_COLORS = ['#e11d48', '#15803d', '#c4b5fd', '#d97706', '#f472b6'];
+
+  const WINS = [
+    { id: 'square', name: '田字方窗', cost: 5 },
+    { id: 'round', name: '圆拱花窗', cost: 8 },
+    { id: 'heart', name: '甜心爱心窗', cost: 10 }
+  ];
+  const WIN_COLORS = ['#ffffff', '#ffd84d', '#ff8fb4', '#7dd3fc', '#86efac'];
+
+  const CHIMNEYS = [
+    { id: 'brick', name: '焦糖砖纹烟囱', cost: 6 },
+    { id: 'candy', name: '红白条纹烟囱', cost: 9 },
+    { id: 'gold', name: '金边奶油烟囱', cost: 12 }
+  ];
+  const LIGHTS = [
+    { id: 'xmas', name: '粉绿糖果灯串', cost: 6, colors: ['#ff4d94', '#10e88a'] },
+    { id: 'pink', name: '梦幻纯粉灯串', cost: 9, colors: ['#ff5ca8', '#ff99c8'] },
+    { id: 'gold', name: '璀璨暖金灯串', cost: 12, colors: ['#ffd84d', '#ffaa00'] }
+  ];
+
+  // 全部装饰摆件列表（包含红绿拐杖糖、麋鹿、雪橇及全部新增emoji配饰）
+  const DECORS = [
+    { id: 'ginger', name: '姜饼人', cost: 8 },
+    { id: 'candy', name: '红白拐杖糖', cost: 6 },
+    { id: 'candyGreen', name: '红绿拐杖糖', cost: 6 },
+    { id: 'reindeer', name: '圣诞麋鹿', cost: 12 },
+    { id: 'sleigh', name: '礼物雪橇', cost: 15 },
+    { id: 'snowman', name: '糖霜雪人', cost: 10 },
+    { id: 'wreath', name: '槲寄生花环', cost: 9 },
+    { id: 'hat', name: '圣诞帽', cost: 7 },
+    { id: 'stocking', name: '圣诞袜', cost: 7 },
+    { id: 'ribbon', name: '蝴蝶结', cost: 5 },
+    { id: 'rose', name: '红玫瑰', cost: 6 },
+    { id: 'blossom', name: '小雏菊', cost: 5 },
+    { id: 'cherry', name: '樱花朵', cost: 6 },
+    { id: 'sunflower', name: '向日葵', cost: 7 },
+    { id: 'shamrock', name: '三叶草', cost: 5 },
+    { id: 'clover', name: '四叶草', cost: 6 },
+    { id: 'pine', name: '常青松树', cost: 8 },
+    { id: 'hyacinth', name: '风信子', cost: 7 },
+    { id: 'rock', name: '小石头', cost: 3 },
+    { id: 'snowflake', name: '冰晶雪花', cost: 5 },
+    { id: 'tulip', name: '郁金香', cost: 6 },
+    { id: 'teddy', name: '泰迪熊', cost: 12 },
+    { id: 'apple', name: '平安果', cost: 5 },
+    { id: 'choco', name: '巧克力', cost: 6 },
+    { id: 'sweet', name: '水果糖', cost: 5 }
+  ];
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.remove('show'), 1200);
+  }
+
+  function updateCookieUI() {
+    document.getElementById('cookieCount').textContent = cookies;
+    try { localStorage.setItem('kittenXmasGinger', String(cookies)); } catch (_) {}
+  }
+  window.syncGingerCookies = function(value) { cookies = Number(value) || 0; updateCookieUI(); };
+
+  function renderWindowShape(cx, cy, w, h, skewY) {
+    const stroke = state.winColor;
+    if (state.win === 'round') {
+      return `<g transform="translate(${cx},${cy}) skewY(${skewY})">
+        <circle r="${w*0.54}" fill="url(#warmWinGlow)" stroke="${stroke}" stroke-width="3.6"/>
+        <line x1="0" y1="${-w*0.52}" x2="0" y2="${w*0.52}" stroke="${stroke}" stroke-width="2.4"/>
+        <line x1="${-w*0.52}" y1="0" x2="${w*0.52}" y2="0" stroke="${stroke}" stroke-width="2.4"/>
+      </g>`;
+    }
+    if (state.win === 'heart') {
+      return `<g transform="translate(${cx},${cy}) skewY(${skewY}) scale(${w/24})">
+        <path d="M0 13 C-16 2 -18 -11 -7 -13 C-2 -14 0 -9 0 -9 C0 -9 2 -14 7 -13 C18 -11 16 2 0 13 Z"
+          fill="url(#warmWinGlow)" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+      </g>`;
+    }
+    return `<g transform="translate(${cx},${cy}) skewY(${skewY})">
+      <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="4" fill="url(#warmWinGlow)" stroke="${stroke}" stroke-width="3.6"/>
+      <line x1="0" y1="${-h/2}" x2="0" y2="${h/2}" stroke="${stroke}" stroke-width="2.4"/>
+      <line x1="${-w/2}" y1="0" x2="${w/2}" y2="0" stroke="${stroke}" stroke-width="2.4"/>
+    </g>`;
+  }
+
+  function renderHouse() {
+    const b = BASES.find(x => x.id === state.base);
+    const rf = ROOFS.find(x => x.id === state.roof);
+    const svg = document.getElementById('houseSvg');
+
+    let doorMarkup = '';
+    const dc = state.doorColor;
+    if (state.door === 'arch') {
+      doorMarkup = `<g transform="translate(150, 263) skewY(12.2)">
+        <path d="M-16 28 V-8 A16 16 0 0 1 16 -8 V28 Z" fill="${dc}" stroke="#ffffff" stroke-width="3.6"/>
+        <circle cx="9.5" cy="4" r="2.8" fill="#ffd84d" stroke="#b45309" stroke-width="0.6"/>
+        <path d="M-9 -6 A9 9 0 0 1 9 -6" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-dasharray="2.5 2.5"/>
+      </g>`;
+    } else if (state.door === 'double') {
+      doorMarkup = `<g transform="translate(150, 263) skewY(12.2)">
+        <rect x="-17" y="-24" width="34" height="52" rx="4" fill="${dc}" stroke="#ffffff" stroke-width="3.6"/>
+        <line x1="0" y1="-24" x2="0" y2="28" stroke="#ffffff" stroke-width="2.5"/>
+        <circle cx="-4" cy="4" r="2.2" fill="#ffd84d"/><circle cx="4" cy="4" r="2.2" fill="#ffd84d"/>
+      </g>`;
+    } else {
+      doorMarkup = `<g transform="translate(150, 263) skewY(12.2)">
+        <rect x="-16" y="-24" width="32" height="52" rx="4" fill="${dc}" stroke="#ffffff" stroke-width="3.6"/>
+        <rect x="-9" y="-15" width="18" height="14" rx="2.5" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2"/>
+        <circle cx="10" cy="4" r="2.8" fill="#ffd84d"/>
+      </g>`;
+    }
+
+    // 烟囱整体再往左移 10px、往上移 6px（translate(-10, -6)），位置更自然协调
+    let chimneyInner = '';
+    if (state.chimney === 'candy') {
+      chimneyInner = `
+        <path d="M113 139 Q136 152 162 152 L196 134 Q202 127 190 123 L159 136 L122 129 Q110 132 113 139 Z" fill="#ffffff"/>
+        <polygon points="122,98 158,108 158,145 122,135" fill="#ffffff"/>
+        <polygon points="158,108 190,92 190,129 158,145" fill="#f1f5f9"/>
+        <path d="M122 111l36 10M122 124l36 10" stroke="#e11d48" stroke-width="5"/>
+        <path d="M158 121l32-16M158 134l32-16" stroke="#be123c" stroke-width="5"/>
+        <polygon points="116,94 151,80 194,90 158,107" fill="#ffffff"/>
+        <polygon points="132,93 152,85 178,91 158,100" fill="#7c2d12"/>
+        <path d="M116 94 Q124 105 138 103 Q150 112 159 109 Q172 111 184 101 Q196 100 194 90 L158 107 Z" fill="#ffffff"/>
+      `;
+    } else if (state.chimney === 'gold') {
+      chimneyInner = `
+        <path d="M113 139 Q136 152 162 152 L196 134 Q202 127 190 123 L159 136 L122 129 Q110 132 113 139 Z" fill="#ffffff"/>
+        <polygon points="122,98 158,108 158,145 122,135" fill="#b45309" stroke="#ffd84d" stroke-width="1.8"/>
+        <polygon points="158,108 190,92 190,129 158,145" fill="#92400e" stroke="#ffd84d" stroke-width="1.8"/>
+        <path d="M122 115l36 10M158 125l32-16" stroke="#ffd84d" stroke-width="2" stroke-dasharray="4 3"/>
+        <polygon points="116,94 151,80 194,90 158,107" fill="#ffffff"/>
+        <polygon points="132,93 152,85 178,91 158,100" fill="#7c2d12"/>
+        <path d="M116 94 Q124 105 138 103 Q150 112 159 109 Q172 111 184 101 Q196 100 194 90 L158 107 Z" fill="#ffffff"/>
+      `;
+    } else {
+      chimneyInner = `
+        <path d="M113 139 Q136 152 162 152 L196 134 Q202 127 190 123 L159 136 L122 129 Q110 132 113 139 Z" fill="#ffffff"/>
+        <polygon points="122,98 158,108 158,145 122,135" fill="#d97218"/>
+        <polygon points="158,108 190,92 190,129 158,145" fill="#b8580c"/>
+        <path d="M122 116l36 10M140 103v18M131 119v18M149 124v18" stroke="#ffffff" stroke-width="2" opacity="0.92"/>
+        <path d="M158 126l32-16M174 100v18M166 122v18M182 114v18" stroke="#ffffff" stroke-width="2" opacity="0.88"/>
+        <polygon points="116,94 151,80 194,90 158,107" fill="#ffffff"/>
+        <polygon points="132,93 152,85 178,91 158,100" fill="#7c2d12"/>
+        <path d="M116 94 Q124 105 138 103 Q150 112 159 109 Q172 111 184 101 Q196 100 194 90 L158 107 Z" fill="#ffffff"/>
+      `;
+    }
+    const chimneyMarkup = `<g filter="url(#softClay)">${chimneyInner}</g>`;
+
+    // 糖霜按屋顶斜面绘制，并通过 clipPath 裁切；烟囱最后绘制在最上层，绝不会被糖霜盖住。
+    // 屋顶斜面参数映射：u ∈ [0,1] 沿屋脊向右，v ∈ [0,1] 沿屋顶坡面向下
+    const rPt = (u, v) => [130 + 172 * u - 72 * v, 113 + 37 * u + 72 * v];
+    const pStr = (u, v) => {
+      const [x, y] = rPt(u, v);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    };
+
+    let icingMarkup = '';
+    if (rf.kind === 'wave') {
+      icingMarkup = `
+        <path d="M124 124 Q142 117 160 128 T196 136 T232 144 T268 151 T286 153" fill="none" stroke="${rf.c1}" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M108 139 Q126 132 144 143 T180 151 T216 159 T252 166 T274 168" fill="none" stroke="${rf.c2}" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M92 154 Q110 147 128 158 T164 166 T200 174 T236 181 T261 183" fill="none" stroke="${rf.c3}" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M76 169 Q94 162 112 173 T148 181 T184 189 T220 196 T247 198" fill="none" stroke="${rf.c4}" stroke-width="6.5" stroke-linecap="round"/>`;
+    } else if (rf.kind === 'cloud') {
+      // ① 云朵滴落糖霜：向下垂落更多且去掉顶部房梁处的阴影（仅保留下缘轻微柔光，不再产生顶部阴影错位）
+      const lobes = [
+        [0.00, 0.52, 0.13, 0.62],
+        [0.13, 0.62, 0.27, 0.54],
+        [0.27, 0.54, 0.42, 0.74],
+        [0.42, 0.74, 0.57, 0.58],
+        [0.57, 0.58, 0.72, 0.70],
+        [0.72, 0.70, 0.87, 0.55],
+        [0.87, 0.55, 1.02, 0.64]
+      ];
+      let dCloud = `M ${pStr(-0.04, -0.04)} L ${pStr(1.04, -0.04)} L ${pStr(1.04, 0.64)} `;
+      for (let i = lobes.length - 1; i >= 0; i--) {
+        const [u1, v1, u2, v2] = lobes[i];
+        const um = (u1 + u2) * 0.5;
+        const vm = Math.max(v1, v2) + 0.16;
+        dCloud += `Q ${pStr(um, vm)} ${pStr(u1, v1)} `;
+      }
+      dCloud += 'Z';
+      const drops = [[0.20, 0.71, 4.4], [0.50, 0.79, 5.0], [0.80, 0.73, 4.2]].map(([u, v, r]) => {
+        const [x, y] = rPt(u, v);
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${rf.c1}"/>`;
+      }).join('');
+      const pearls = [[0.18, 0.36], [0.35, 0.42], [0.52, 0.34], [0.68, 0.40], [0.84, 0.35], [0.34, 0.82], [0.65, 0.84]].map(([u, v]) => {
+        const [x, y] = rPt(u, v);
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="#ffffff" stroke="${rf.c2}" stroke-width="1"/>`;
+      }).join('');
+      icingMarkup = `
+        <path d="${dCloud}" fill="${rf.c1}" stroke="${rf.c2}" stroke-width="1.8" stroke-linejoin="round"/>
+        ${drops}
+        ${pearls}
+      `;
+    } else if (rf.kind === 'piped') {
+      // ② 奶油裱花波浪：沿屋顶斜面排布的两层立体挤花波浪 + 粉色糖珠点缀
+      const makePipedRow = (vBase, amp, cycles) => {
+        let d = `M ${pStr(-0.02, vBase)}`;
+        const steps = cycles * 2;
+        for (let i = 0; i < steps; i++) {
+          const u1 = -0.02 + (1.04 * (i + 0.5)) / steps;
+          const u2 = -0.02 + (1.04 * (i + 1)) / steps;
+          const dir = i % 2 === 0 ? -1 : 1;
+          d += ` Q ${pStr(u1, vBase + dir * amp)} ${pStr(u2, vBase)}`;
+        }
+        return d;
+      };
+      const row1 = makePipedRow(0.28, 0.14, 5);
+      const row2 = makePipedRow(0.68, 0.14, 5);
+      const dots = [0.09, 0.30, 0.51, 0.72, 0.92].flatMap(u => [
+        rPt(u, 0.15), rPt(u, 0.55)
+      ]).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${rf.c2}"/>`).join('');
+      icingMarkup = `
+        <path d="${row1}" fill="none" stroke="rgba(120,53,15,0.16)" stroke-width="9" stroke-linecap="round" transform="translate(0,2.5)"/>
+        <path d="${row1}" fill="none" stroke="${rf.c1}" stroke-width="8.5" stroke-linecap="round"/>
+        <path d="${row1}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/>
+        <path d="${row2}" fill="none" stroke="rgba(120,53,15,0.16)" stroke-width="9" stroke-linecap="round" transform="translate(0,2.5)"/>
+        <path d="${row2}" fill="none" stroke="${rf.c1}" stroke-width="8.5" stroke-linecap="round"/>
+        <path d="${row2}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/>
+        ${dots}
+      `;
+    } else if (rf.kind === 'woven') {
+      // ③ 交叉编织糖霜：严格贴合屋顶斜面的菱形糖霜网格 + 交叉节点小糖珠（对应参考图③）
+      const uLines = [0.16, 0.38, 0.60, 0.82];
+      const vLines = [0.22, 0.50, 0.78];
+      let gridPaths = '';
+      // 沿屋脊方向的斜线 + 对角菱形交叉线
+      const diagA = [
+        [[-0.05, 0.45], [0.40, -0.05]],
+        [[-0.05, 0.95], [0.85, -0.05]],
+        [[0.25, 1.05], [1.05, 0.15]],
+        [[0.68, 1.05], [1.05, 0.62]]
+      ];
+      const diagB = [
+        [[0.55, -0.05], [1.05, 0.45]],
+        [[0.12, -0.05], [1.05, 0.92]],
+        [[-0.05, 0.22], [0.75, 1.05]],
+        [[-0.05, 0.66], [0.32, 1.05]]
+      ];
+      const allLines = [...diagA, ...diagB];
+      const lineStr = allLines.map(([a, b]) => `M ${pStr(a[0], a[1])} L ${pStr(b[0], b[1])}`).join(' ');
+      const nodes = [
+        [0.18, 0.22], [0.60, 0.22], [0.39, 0.46], [0.81, 0.46],
+        [0.17, 0.70], [0.59, 0.70], [0.38, 0.92]
+      ].map(([u, v]) => {
+        const [x, y] = rPt(u, v);
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.1" fill="${rf.c2}" stroke="${rf.c1}" stroke-width="1.2"/>`;
+      }).join('');
+      icingMarkup = `
+        <path d="${lineStr}" fill="none" stroke="rgba(120,53,15,0.14)" stroke-width="6.5" stroke-linecap="round" transform="translate(0,2)"/>
+        <path d="${lineStr}" fill="none" stroke="${rf.c1}" stroke-width="6" stroke-linecap="round"/>
+        ${nodes}
+      `;
+    } else if (rf.kind === 'stars') {
+      // ④ 星星与珍珠：三条平行波浪丝线 + 星星与珍珠沿线严格交错摆放
+      const starSvg = (cx, cy, s) => {
+        const pts = [];
+        for (let i = 0; i < 10; i++) {
+          const r = (i % 2 === 0 ? 6.6 : 2.9) * s;
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+        }
+        return `<polygon points="${pts.join(' ')}" fill="${rf.c1}" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/>`;
+      };
+      const rows = [
+        { v: 0.22, startStar: true },
+        { v: 0.50, startStar: false },
+        { v: 0.78, startStar: true }
+      ];
+      const uStops = [0.09, 0.25, 0.41, 0.57, 0.73, 0.89];
+      let linesHtml = '';
+      let itemsHtml = '';
+      rows.forEach(({ v, startStar }) => {
+        const waveD = `M ${pStr(-0.02, v)} Q ${pStr(0.24, v + 0.12)} ${pStr(0.50, v)} T ${pStr(1.02, v)}`;
+        linesHtml += `<path d="${waveD}" fill="none" stroke="${rf.c2}" stroke-width="3.6" stroke-linecap="round" opacity="0.92"/>`;
+        uStops.forEach((u, idx) => {
+          // 随波浪曲线计算对应的 v 偏移，让星星和珍珠正好串在波浪线上
+          const vCurve = v + 0.06 * Math.sin(u * Math.PI * 2);
+          const [x, y] = rPt(u, vCurve);
+          const isStar = startStar ? (idx % 2 === 0) : (idx % 2 === 1);
+          if (isStar) {
+            itemsHtml += starSvg(x, y, 0.96);
+          } else {
+            itemsHtml += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.3" fill="#ffffff" stroke="${rf.c3}" stroke-width="1.2"/>`;
+          }
+        });
+      });
+      icingMarkup = `${linesHtml}${itemsHtml}`;
+    } else if (rf.kind === 'scallop') {
+      // 蕾丝扇贝糖霜：整体往上挪动，贴合屋顶中上部，三层精致蕾丝花边 + 糖珠
+      const makeScallopRow = (vLine, count, color, drop) => {
+        let d = `M ${pStr(0.01, vLine)}`;
+        for (let i = 0; i < count; i++) {
+          const u1 = 0.01 + (0.98 * i) / count;
+          const u2 = 0.01 + (0.98 * (i + 1)) / count;
+          const um = (u1 + u2) * 0.5;
+          d += ` Q ${pStr(um, vLine + drop)} ${pStr(u2, vLine)}`;
+        }
+        return `<path d="${d}" fill="none" stroke="${color}" stroke-width="4.8" stroke-linecap="round"/>`;
+      };
+      const beads = [0.12, 0.31, 0.50, 0.69, 0.88].flatMap(u => [
+        rPt(u, 0.25), rPt(u, 0.52), rPt(u, 0.78)
+      ]).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="${rf.c3}"/>`).join('');
+      icingMarkup = `
+        ${makeScallopRow(0.14, 7, rf.c1, 0.14)}
+        ${makeScallopRow(0.41, 7, rf.c2, 0.14)}
+        ${makeScallopRow(0.68, 7, rf.c1, 0.14)}
+        ${beads}
+      `;
+    } else if (rf.kind === 'swirl') {
+      // 双色螺旋糖霜：沿屋顶斜面的奶油白糖霜主带 + 交替粉/蓝扭花条纹与糖珠高光
+      const makeSwirlBand = (vPos, stripeColor) => {
+        const d = `M ${pStr(-0.02, vPos)} Q ${pStr(0.24, vPos - 0.10)} ${pStr(0.50, vPos + 0.03)} T ${pStr(1.02, vPos - 0.02)}`;
+        return `
+          <path d="${d}" fill="none" stroke="rgba(120,53,15,0.14)" stroke-width="9" stroke-linecap="round" transform="translate(0,2)"/>
+          <path d="${d}" fill="none" stroke="${rf.c1}" stroke-width="8.5" stroke-linecap="round"/>
+          <path d="${d}" fill="none" stroke="${stripeColor}" stroke-width="4.2" stroke-dasharray="8 8" stroke-linecap="round"/>
+        `;
+      };
+      const gems = [[0.18, 0.48], [0.42, 0.50], [0.66, 0.48], [0.86, 0.50]].map(([u, v]) => {
+        const [x, y] = rPt(u, v);
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.1" fill="${rf.c4}" stroke="#ffffff" stroke-width="1.2"/>`;
+      }).join('');
+      icingMarkup = `
+        ${makeSwirlBand(0.27, rf.c2)}
+        ${makeSwirlBand(0.71, rf.c3)}
+        ${gems}
+      `;
+    } else if (rf.kind === 'ribbonBow') {
+      // 丝带蝴蝶结糖霜：严格平行于屋脊线(u方向)与屋顶坡面倾斜方向(v方向)的礼盒十字丝带 + 中心斜向立体蝴蝶结
+      const uMid = 0.50, vMid = 0.50;
+      const hRibbon = `M ${pStr(-0.04, vMid)} L ${pStr(1.04, vMid)}`;
+      const vRibbon = `M ${pStr(uMid, -0.04)} L ${pStr(uMid, 1.04)}`;
+      const [bx, by] = rPt(uMid, vMid);
+      icingMarkup = `
+        <path d="${hRibbon}" fill="none" stroke="rgba(120,53,15,0.15)" stroke-width="11" transform="translate(0,2)"/>
+        <path d="${vRibbon}" fill="none" stroke="rgba(120,53,15,0.15)" stroke-width="11" transform="translate(0,2)"/>
+        <path d="${hRibbon}" fill="none" stroke="${rf.c2}" stroke-width="10.5"/>
+        <path d="${vRibbon}" fill="none" stroke="${rf.c2}" stroke-width="10.5"/>
+        <path d="${hRibbon}" fill="none" stroke="${rf.c1}" stroke-width="5.2"/>
+        <path d="${vRibbon}" fill="none" stroke="${rf.c1}" stroke-width="5.2"/>
+        <g transform="translate(${bx.toFixed(1)}, ${by.toFixed(1)}) rotate(12.2)">
+          <path d="M-2 2 L-11 13 L-5 14 L0 4 Z M2 2 L11 13 L5 14 L0 4 Z" fill="${rf.c1}" stroke="${rf.c2}" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M0 0 C-12 -10 -19 -2 -14 6 C-10 10 -4 5 0 0 Z" fill="${rf.c1}" stroke="${rf.c2}" stroke-width="1.5"/>
+          <path d="M0 0 C12 -10 19 -2 14 6 C10 10 4 5 0 0 Z" fill="${rf.c1}" stroke="${rf.c2}" stroke-width="1.5"/>
+          <rect x="-3.4" y="-3.4" width="6.8" height="6.8" rx="2.2" fill="${rf.c3}" stroke="${rf.c2}" stroke-width="1.2"/>
+        </g>
+      `;
+    }
+
+    svg.innerHTML = `
+      <defs>
+        <clipPath id="roofClip"><polygon points="132,112 296,144 236,226 56,184"/></clipPath>
+        <radialGradient id="warmWinGlow" cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stop-color="#fffde7"/>
+          <stop offset="55%" stop-color="#ffe066"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </radialGradient>
+        <linearGradient id="gingerWallL" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#c96518"/>
+          <stop offset="100%" stop-color="#a84e0c"/>
+        </linearGradient>
+        <linearGradient id="gingerWallR" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#b55510"/>
+          <stop offset="100%" stop-color="#8c3d06"/>
+        </linearGradient>
+        <linearGradient id="roofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${b.roofTop}"/>
+          <stop offset="100%" stop-color="${b.roofDark}"/>
+        </linearGradient>
+        <filter id="softClay" x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#1e1b18" flood-opacity="0.24"/>
+        </filter>
+      </defs>
+
+      <!-- 底部平滑雪坡 -->
+      <path d="M-10 278 Q130 246 280 264 Q355 274 410 266 L410 385 L-10 385 Z" fill="#f1f5f9"/>
+      <path d="M-10 284 Q130 254 280 270 Q355 280 410 272 L410 385 L-10 385 Z" fill="#ffffff"/>
+
+      <!-- 烟囱上方三个斜向飘升的半透明圆烟圈（跟随烟囱同步左移上移） -->
+      <g fill="#cbd5e1" opacity="0.55">
+        <circle cx="157" cy="64" r="9.5"/>
+        <circle cx="171" cy="48" r="12"/>
+        <circle cx="187" cy="34" r="11"/>
+      </g>
+
+      <!-- 房屋底部白色糖霜地基条 -->
+      <path d="M52 276 L236 318 L348 286 Q354 280 345 276 L236 306 L58 265 Q48 268 52 276 Z"
+            fill="#ffffff" filter="url(#softClay)"/>
+
+      <!-- 左侧正面主墙 -->
+      <polygon points="62,186 236,226 236,310 62,268" fill="url(#gingerWallL)"/>
+
+      <!-- 右侧山墙 -->
+      <polygon points="236,226 298,144 342,186 342,281 236,310" fill="url(#gingerWallR)"/>
+
+      <!-- 三根红白糖果立柱 -->
+      <rect x="57.5" y="182" width="8" height="88" rx="4" fill="#ffffff"/>
+      <path d="M57.5 192h8v7h-8zM57.5 206h8v7h-8zM57.5 220h8v7h-8zM57.5 234h8v7h-8zM57.5 248h8v7h-8zM57.5 262h8v6h-8z" fill="#e11d48"/>
+
+      <rect x="232" y="222" width="8" height="90" rx="4" fill="#ffffff"/>
+      <path d="M232 232h8v7.5h-8zM232 247h8v7.5h-8zM232 262h8v7.5h-8zM232 277h8v7.5h-8zM232 292h8v7.5h-8z" fill="#e11d48"/>
+
+      <rect x="338" y="186" width="8" height="98" rx="4" fill="#ffffff"/>
+      <path d="M338 196h8v7h-8zM338 210h8v7h-8zM338 224h8v7h-8zM338 238h8v7h-8zM338 252h8v7h-8zM338 266h8v7h-8z" fill="#e11d48"/>
+
+      <!-- 右侧山墙山尖三颗糖霜圆点 -->
+      <circle cx="294" cy="184" r="4" fill="#ffffff"/>
+      <circle cx="281" cy="195" r="3.2" fill="#ffffff"/>
+      <circle cx="307" cy="192" r="3.2" fill="#ffd84d"/>
+
+      <!-- 正面左窗 + 拱门 + 右窗 -->
+      ${renderWindowShape(97, 240, 32, 34, 12.2)}
+      ${doorMarkup}
+      ${renderWindowShape(202, 265, 32, 34, 12.2)}
+
+      <!-- 右侧山墙大窗 + 两侧对称白糖霜圆点 -->
+      ${renderWindowShape(292, 249, 33, 35, -15.5)}
+      <circle cx="259" cy="260" r="3.4" fill="#ffffff"/>
+      <circle cx="325" cy="238" r="3.4" fill="#ffffff"/>
+
+      <!-- 屋顶主体坡面 -->
+      <polygon points="132,112 296,144 236,226 56,184" fill="url(#roofGrad)"/>
+
+      <!-- 糖霜裁切在屋顶斜面内；烟囱随后绘制，层级始终在糖霜之上 -->
+      <g clip-path="url(#roofClip)">${icingMarkup}</g>
+
+      <!-- 屋顶四周蓬松奶油雪边 -->
+      <g filter="url(#softClay)" fill="#ffffff">
+        <path d="M126 108 Q212 122 298 138 Q304 144 294 149 L126 116 Q120 112 126 108 Z"/>
+        <path d="M126 108 L54 176 Q51 184 61 186 L134 116 Z"/>
+        <path d="M55 176 L238 218 L244 231
+                 Q234 239 222 232
+                 Q208 240 192 230
+                 Q175 236 158 223
+                 Q140 228 123 215
+                 Q105 220 88 207
+                 Q70 212 55 198
+                 Q49 186 55 176 Z"/>
+        <circle cx="242" cy="222" r="9.2"/>
+        <circle cx="250" cy="211" r="9.2"/>
+        <circle cx="258" cy="200" r="9.2"/>
+        <circle cx="266" cy="189" r="9.2"/>
+        <circle cx="274" cy="178" r="9.2"/>
+        <circle cx="282" cy="167" r="9.2"/>
+        <circle cx="290" cy="156" r="9.2"/>
+        <circle cx="298" cy="144" r="10.2"/>
+        <circle cx="308" cy="153" r="9.2"/>
+        <circle cx="318" cy="162" r="9.2"/>
+        <circle cx="328" cy="171" r="9.2"/>
+        <circle cx="338" cy="180" r="9.2"/>
+        <circle cx="348" cy="189" r="9.2"/>
+        <circle cx="357" cy="197" r="9.5"/>
+      </g>
+
+      <!-- 烟囱置于屋顶白雪边上方 -->
+      ${chimneyMarkup}
+    `;
+
+    renderLights();
+  }
+
+  function renderLights() {
+    const box = document.getElementById('houseLights');
+    const lObj = LIGHTS.find(x => x.id === state.light);
+    const pts = [];
+
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      pts.push({ x: 60 + (234 - 60) * t, y: 189 + (226 - 189) * t });
+    }
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5;
+      pts.push({ x: 244 + (298 - 244) * t, y: 219 + (145 - 219) * t });
+    }
+    for (let i = 0; i <= 4; i++) {
+      const t = i / 4;
+      pts.push({ x: 309 + (356 - 309) * t, y: 155 + (196 - 155) * t });
+    }
+
+    box.innerHTML = pts.map((p, idx) => {
+      const col = lObj.colors[idx % lObj.colors.length];
+      const leftPct = (p.x / 400 * 100).toFixed(2);
+      const topPct = (p.y / 375 * 100).toFixed(2);
+      const dur = (1.8 + (idx % 4) * 0.35).toFixed(2) + 's';
+      const del = (-((idx * 0.25) % 2.4)).toFixed(2) + 's';
+      return `<span class="h-bulb" style="left:${leftPct}%;top:${topPct}%;background:radial-gradient(circle at 35% 35%, #ffffff 0%, ${col} 55%, ${col} 100%);box-shadow:0 0 8px 2px ${col};--dur:${dur};--del:${del};"></span>`;
+    }).join('');
+  }
+
+  function renderPlacedDecors() {
+    const layer = document.getElementById('decorLayer');
+    layer.innerHTML = '';
+    state.placed.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'placed-decor' + (state.selectedUid === item.uid ? ' selected' : '');
+      if (item.type === 'text') {
+        el.classList.add('placed-text');
+        el.textContent = item.text || '';
+        el.style.color = item.color || '#ffffff';
+        el.style.fontSize = (item.fontSize || 22) + 'px';
+        el.style.width = 'auto'; el.style.height = 'auto';
+        el.style.marginLeft = '0'; el.style.marginTop = '0';
+      } else { el.innerHTML = DECOR_VISUALS[item.type] || gingerSvg(38); }
+      el.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) scale(${item.scale})`;
+
+      let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0, lastTap = 0;
+      el.onpointerdown = (e) => {
+        e.stopPropagation();
+        const now = Date.now();
+        if (item.type === 'text' && now - lastTap < 320) {
+          state.selectedUid = item.uid;
+          updateSelectionUI();
+          openTextEditor(item);
+          return;
+        }
+        lastTap = now;
+        state.selectedUid = item.uid;
+        updateSelectionUI();
+        dragging = true;
+        startX = e.clientX; startY = e.clientY;
+        origX = item.x; origY = item.y;
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      };
+      el.onpointermove = (e) => {
+        if (!dragging) return;
+        const rect = layer.getBoundingClientRect();
+        item.x = Math.max(20, Math.min(rect.width - 20, origX + (e.clientX - startX)));
+        item.y = Math.max(20, Math.min(rect.height - 20, origY + (e.clientY - startY)));
+        el.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) scale(${item.scale})`;
+      };
+      el.onpointerup = () => { if (dragging) { dragging = false; saveGingerHouse(); } };
+      layer.appendChild(el);
+    });
+    updateSelectionUI();
+  }
+
+  function updateSelectionUI() {
+    const ctrls = document.getElementById('decorControls');
+    const sel = state.placed.find(x => x.uid === state.selectedUid);
+    document.querySelectorAll('.placed-decor').forEach((el, idx) => {
+      const it = state.placed[idx];
+      if (!it) return;
+      el.classList.toggle('selected', it.uid === state.selectedUid);
+      el.style.transform = `translate3d(${it.x}px, ${it.y}px, 0) scale(${it.scale})`;
+    });
+    const editBtn = document.getElementById('btnEditText');
+    if (sel) {
+      ctrls.classList.add('show');
+      document.getElementById('scaleTag').textContent = sel.scale.toFixed(1) + 'x';
+      editBtn.style.display = sel.type === 'text' ? 'inline-block' : 'none';
+    } else {
+      ctrls.classList.remove('show');
+      editBtn.style.display = 'none';
+    }
+  }
+
+  function openTextEditor(item) {
+    const modal = document.getElementById('textEditModal');
+    const valInput = document.getElementById('editTextVal');
+    const colInput = document.getElementById('editTextColor');
+    valInput.value = item.text || '';
+    colInput.value = item.color || '#ffffff';
+    modal.style.display = 'flex';
+    setTimeout(() => valInput.focus(), 30);
+  }
+
+  document.getElementById('btnEditText').onclick = (e) => {
+    e.stopPropagation();
+    const sel = state.placed.find(x => x.uid === state.selectedUid);
+    if (sel && sel.type === 'text') openTextEditor(sel);
+  };
+
+  document.getElementById('btnCancelEditText').onclick = (e) => {
+    e.stopPropagation();
+    document.getElementById('textEditModal').style.display = 'none';
+  };
+
+  document.getElementById('btnSaveEditText').onclick = (e) => {
+    e.stopPropagation();
+    const sel = state.placed.find(x => x.uid === state.selectedUid);
+    const val = document.getElementById('editTextVal').value.trim();
+    if (!val) return showToast('文字不能为空哦~');
+    if (sel && sel.type === 'text') {
+      sel.text = val;
+      sel.color = document.getElementById('editTextColor').value;
+      renderPlacedDecors();
+      saveGingerHouse();
+    }
+    document.getElementById('textEditModal').style.display = 'none';
+  };
+
+  document.getElementById('editTextVal').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('btnSaveEditText').click();
+  });
+
+  document.getElementById('btnBringFront').onclick = (e) => {
+    e.stopPropagation();
+    const idx = state.placed.findIndex(x => x.uid === state.selectedUid);
+    if (idx > -1 && idx < state.placed.length - 1) {
+      const [moved] = state.placed.splice(idx, 1);
+      state.placed.push(moved);
+      renderPlacedDecors();
+      saveGingerHouse();
+      showToast('已移到最上层✨');
+    }
+  };
+
+  document.getElementById('decorLayer').onpointerdown = () => {
+    if (state.selectedUid !== null) {
+      state.selectedUid = null;
+      updateSelectionUI();
+    }
+  };
+  document.getElementById('btnZoomIn').onclick = (e) => {
+    e.stopPropagation();
+    const sel = state.placed.find(x => x.uid === state.selectedUid);
+    if (sel) { sel.scale = Math.min(1.9, +(sel.scale + 0.15).toFixed(2)); updateSelectionUI(); saveGingerHouse(); }
+  };
+  document.getElementById('btnZoomOut').onclick = (e) => {
+    e.stopPropagation();
+    const sel = state.placed.find(x => x.uid === state.selectedUid);
+    if (sel) { sel.scale = Math.max(0.55, +(sel.scale - 0.15).toFixed(2)); updateSelectionUI(); saveGingerHouse(); }
+  };
+  document.getElementById('btnDelDecor').onclick = (e) => {
+    e.stopPropagation();
+    state.placed = state.placed.filter(x => x.uid !== state.selectedUid);
+    state.selectedUid = null;
+    renderPlacedDecors();
+    saveGingerHouse();
+  };
+
+  // 渲染底部单屏横向滑动轨道（切换分类时零上下滚动）
+  function renderDock(resetScroll = false) {
+    const cat = state.activeCat;
+    const swatchBar = document.getElementById('subSwatchBar');
+    const track = document.getElementById('dockTrack');
+    const prevScroll = resetScroll ? 0 : track.scrollLeft;
+
+    // 门/窗显示颜色圆点行，其他分类隐藏以保持单屏紧凑
+    if (cat === 'door') {
+      swatchBar.classList.add('show');
+      swatchBar.innerHTML = `<span>门色：</span>` + DOOR_COLORS.map(c =>
+        `<span class="swatch ${state.doorColor === c ? 'active' : ''}" style="background:${c}" data-dc="${c}"></span>`
+      ).join('');
+      swatchBar.querySelectorAll('[data-dc]').forEach(el => el.onclick = () => {
+        state.doorColor = el.dataset.dc; renderHouse(); renderDock(); saveGingerHouse();
+      });
+    } else if (cat === 'win') {
+      swatchBar.classList.add('show');
+      swatchBar.innerHTML = `<span>框色：</span>` + WIN_COLORS.map(c =>
+        `<span class="swatch ${state.winColor === c ? 'active' : ''}" style="background:${c}" data-wc="${c}"></span>`
+      ).join('');
+      swatchBar.querySelectorAll('[data-wc]').forEach(el => el.onclick = () => {
+        state.winColor = el.dataset.wc; renderHouse(); renderDock(); saveGingerHouse();
+      });
+    } else if (cat === 'text') {
+      swatchBar.classList.remove('show');
+      swatchBar.innerHTML = '';
+    } else {
+      swatchBar.classList.remove('show');
+      swatchBar.innerHTML = '';
+    }
+
+    if (cat === 'text') {
+      track.innerHTML = `<div class="text-tools"><input id="textValue" class="text-entry" maxlength="36" placeholder="输入文字，按回车添加" aria-label="输入文字"><input id="textColor" class="text-color" type="color" value="#ffffff" aria-label="文字颜色"></div>`;
+      document.getElementById('textValue').addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        const value = event.currentTarget.value.trim();
+        if (!value) return showToast('先写一点文字吧~');
+        const rect = document.getElementById('stageCard').getBoundingClientRect();
+        const uid = Date.now() + Math.random();
+        state.placed.push({ uid, type: 'text', text: value, color: document.getElementById('textColor').value, fontSize: 22, x: rect.width * .5, y: rect.height * .55, scale: 1 });
+        state.selectedUid = uid; renderPlacedDecors(); saveGingerHouse();
+        event.currentTarget.value = '';
+      });
+      return;
+    }
+
+    if (cat === 'decor') {
+      track.innerHTML = DECORS.map(d => {
+        const unl = state.unlockedDecors.includes(d.id);
+        return `<div class="dock-card" data-decor="${d.id}">
+          <div class="dock-icon">${DECOR_VISUALS[d.id]}</div>
+          <div class="dock-title">${d.name}</div>
+          <div class="dock-sub ${unl ? '' : 'locked'}">${gingerCostHTML(d.cost)}</div>
+        </div>`;
+      }).join('');
+      track.querySelectorAll('[data-decor]').forEach(el => el.onclick = () => {
+        const id = el.dataset.decor;
+        const obj = DECORS.find(x => x.id === id);
+        if (!state.unlockedDecors.includes(id)) {
+          if (cookies < obj.cost) return showToast('姜饼人数量不够啦~');
+          cookies -= obj.cost; state.unlockedDecors.push(id); updateCookieUI(); renderDock();
+        }
+        const stageRect = document.getElementById('stageCard').getBoundingClientRect();
+        const cx = stageRect.width * 0.5 + (Math.random() * 110 - 55);
+        const cy = stageRect.height * 0.68 + (Math.random() * 40 - 20);
+        const uid = Date.now() + Math.random();
+        state.placed.push({ uid, type: id, x: cx, y: cy, scale: 1 });
+        state.selectedUid = uid;
+        renderPlacedDecors();
+        saveGingerHouse();
+      });
+      track.scrollLeft = prevScroll;
+      return;
+    }
+
+    if (cat === 'base') {
+      track.innerHTML = BASES.map(b => {
+        const unl = state.unlockedBases.includes(b.id);
+        const act = state.base === b.id;
+        return `<div class="dock-card ${act ? 'active' : ''}" data-base="${b.id}">
+          <div class="dock-icon"><div style="width:32px;height:24px;border-radius:7px;background:${b.preview};border:2px solid #fff;"></div></div>
+          <div class="dock-title">${b.name}</div>
+          <div class="dock-sub ${unl ? '' : 'locked'}">${gingerCostHTML(b.cost)}${act ? ' · 使用中' : ''}</div>
+        </div>`;
+      }).join('');
+      track.querySelectorAll('[data-base]').forEach(el => el.onclick = () => {
+        const id = el.dataset.base;
+        const obj = BASES.find(x => x.id === id);
+        if (!state.unlockedBases.includes(id)) {
+          if (cookies < obj.cost) return showToast('姜饼人数量不够啦~');
+          cookies -= obj.cost; state.unlockedBases.push(id); updateCookieUI();
+        }
+        state.base = id; renderHouse(); renderDock(); saveGingerHouse();
+      });
+      track.scrollLeft = prevScroll;
+      return;
+    }
+
+    const partConfigs = {
+      roof: { list: ROOFS, unl: state.unlockedRoofs, key: 'roof', icon: '〰️', set: id => state.roof = id },
+      door: { list: DOORS, unl: state.unlockedDoors, key: 'door', icon: '🚪', set: id => state.door = id },
+      win: { list: WINS, unl: state.unlockedWins, key: 'win', icon: '🪟', set: id => state.win = id },
+      chimney: { list: CHIMNEYS, unl: state.unlockedChimneys, key: 'chimney', icon: '🧱', set: id => state.chimney = id },
+      light: { list: LIGHTS, unl: state.unlockedLights, key: 'light', icon: '💡', set: id => state.light = id }
+    };
+    const cfg = partConfigs[cat];
+    if (cfg) {
+      track.innerHTML = cfg.list.map(it => {
+        const unl = cfg.unl.includes(it.id);
+        const act = state[cfg.key] === it.id;
+        let iconHtml = cfg.icon;
+        if (cat === 'roof') {
+          iconHtml = `<div style="display:flex;gap:3px;">
+            <span style="width:7px;height:22px;border-radius:3px;background:${it.c1}"></span>
+            <span style="width:7px;height:22px;border-radius:3px;background:${it.c2}"></span>
+            <span style="width:7px;height:22px;border-radius:3px;background:${it.c3}"></span>
+            <span style="width:7px;height:22px;border-radius:3px;background:${it.c4}"></span>
+          </div>`;
+        } else if (cat === 'light') {
+          iconHtml = `<div style="display:flex;gap:5px;">
+            <span style="width:12px;height:12px;border-radius:50%;background:${it.colors[0]};box-shadow:0 0 6px ${it.colors[0]}"></span>
+            <span style="width:12px;height:12px;border-radius:50%;background:${it.colors[1]};box-shadow:0 0 6px ${it.colors[1]}"></span>
+          </div>`;
+        }
+        return `<div class="dock-card ${act ? 'active' : ''}" data-part="${it.id}">
+          <div class="dock-icon">${iconHtml}</div>
+          <div class="dock-title">${it.name}</div>
+          <div class="dock-sub ${unl ? '' : 'locked'}">${gingerCostHTML(it.cost)}${act ? ' · 已选' : ''}</div>
+        </div>`;
+      }).join('');
+
+      track.querySelectorAll('[data-part]').forEach(el => el.onclick = () => {
+        const id = el.dataset.part;
+        const obj = cfg.list.find(x => x.id === id);
+        if (!cfg.unl.includes(id)) {
+          if (cookies < obj.cost) return showToast('姜饼人数量不够啦~');
+          cookies -= obj.cost; cfg.unl.push(id); updateCookieUI();
+        }
+        cfg.set(id); renderHouse(); renderDock(); saveGingerHouse();
+      });
+      track.scrollLeft = prevScroll;
+    }
+  }
+
+  document.querySelectorAll('.cat-pill').forEach(btn => btn.onclick = () => {
+    document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.activeCat = btn.dataset.cat;
+    renderDock(true);
+  });
+
+
+  window.addEventListener('pagehide', saveGingerHouse);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveGingerHouse(); });
+
+  updateCookieUI();
+  renderHouse();
+  renderPlacedDecors();
+  renderDock();
+})();
+</script>
 <script>
 (function(){
   const CANDY_CANE_SVG = '<svg width="34" height="34" viewBox="0 0 36 36"><path d="M12 30V13a8 8 0 0 1 16 0v3" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M12 30V13a8 8 0 0 1 16 0v3" fill="none" stroke="#e11d48" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="5 5"/></svg>';
@@ -337,17 +1585,45 @@
   const slotPositions = [{x:50,y:7},{x:39,y:27},{x:61,y:27},{x:30,y:44},{x:50,y:44},{x:70,y:44},{x:18,y:63},{x:39,y:63},{x:61,y:63},{x:82,y:63},{x:14,y:80},{x:32,y:80},{x:50,y:80},{x:68,y:80},{x:86,y:80}];
 
   let totalPresents = Number(localStorage.getItem('kittenXmasPresents')) || 0;
+  let totalGinger = localStorage.getItem('kittenXmasGinger') === null ? 0 : (Number(localStorage.getItem('kittenXmasGinger')) || 0);
   let owned = JSON.parse(localStorage.getItem('kittenXmasOwnedV2') || '[]');
   let treeDecor = JSON.parse(localStorage.getItem('kittenXmasTreeV2') || '{}');
   let treeTexts = JSON.parse(localStorage.getItem('kittenXmasTextsV1') || '[]');
   let selectedOrnament = null, selectedTreeText = null, shopPage = 0, textColor = '#ffd84d', audioMode = localStorage.getItem('kittenXmasAudioMode') || 'all';
+  if(!['all','sfx','music','off'].includes(audioMode)) audioMode='all';
   let audioCtx = null, masterGain = null, bgmTracks = null, catchCombo = 0, lastCatchTime = 0, audioUnlocked = false;
   let meowAudio = null;
 
   const F = { C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880.00,C6:1046.50,D6:1174.66,E6:1318.51,G6:1567.98,A6:1760.00 };
   const comboScale = [F.C5,F.D5,F.E5,F.G5,F.A5,F.C6,F.D6,F.E6,F.G6,F.A6];
 
-  function safeAudio(src){ try{ const a=new Audio(src); a.loop=true; a.preload='auto'; a.volume=0.55; return a; }catch(_){ return null; } }
+  function audioCandidates(src){
+    const name = String(src || '').split('/').pop();
+    // The project stores audio in the Audio folder; keep a root fallback for older layouts.
+    return [`Audio/${name}`, name];
+  }
+  function safeAudio(src){
+    try{
+      const candidates = audioCandidates(src);
+      const a = new Audio();
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = 0.55;
+      a.dataset.audioCandidates = JSON.stringify(candidates);
+      a.dataset.audioCandidateIndex = '0';
+      a.src = candidates[0];
+      a.addEventListener('error', ()=>{
+        const list = JSON.parse(a.dataset.audioCandidates || '[]');
+        const next = Number(a.dataset.audioCandidateIndex || 0) + 1;
+        if(next < list.length){
+          a.dataset.audioCandidateIndex = String(next);
+          a.src = list[next];
+          a.load();
+        }
+      });
+      return a;
+    }catch(_){ return null; }
+  }
   function ensureCtx(){
     try{
       if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return null; audioCtx=new AC(); masterGain=audioCtx.createGain(); masterGain.gain.value=0.8; masterGain.connect(audioCtx.destination); }
@@ -388,31 +1664,48 @@
     else { (seq[name]||[]).forEach(([f,at,d])=>tone(f,t+at,d,{type:(name==='place'||name==='tree')?'sine':'triangle',gain:.14})); }
   }
   function syncBgm(screenId){
-    if(!bgmTracks){ bgmTracks={menu:safeAudio('jingle-bells.mp3'),game:safeAudio('we-wish-you-a-christmas.mp3'),treeShop:safeAudio('deck-the-halls.mp3')}; }
-    const want = screenId==='game'?'game':(screenId==='shop'||screenId==='tree')?'treeShop':'menu';
+    if(!bgmTracks){
+      bgmTracks={
+        menu:safeAudio('jingle-bells.mp3'),
+        game:safeAudio('we-wish-you-a-christmas.mp3'),
+        treeShop:safeAudio('deck-the-halls.mp3')
+      };
+    }
+    const want = screenId==='game'?'game':(screenId==='shop'||screenId==='tree'||screenId==='gingerHouse')?'treeShop':'menu';
     const allow = audioMode==='all'||audioMode==='music';
     Object.entries(bgmTracks).forEach(([k,a])=>{
       if(!a) return;
       if(k===want && allow){
-        // Entering the game-over screen restarts the menu Jingle Bells from its quiet intro.
         if(screenId==='gameover' && k==='menu'){
           try{ a.pause(); a.currentTime=0; }catch(_){}
         }
-        a.play().then(()=>{ audioUnlocked = true; }).catch(()=>{});
-      } else if(k!=='treeShop' || (screenId!=='shop' && screenId!=='tree') || !allow){
+        // Do not restart a track that is already playing; retry on the next user gesture if blocked.
+        if(a.paused){
+          const p=a.play();
+          if(p && typeof p.then==='function'){
+            p.then(()=>{ audioUnlocked=true; }).catch(()=>{ audioUnlocked=false; });
+          }else{
+            audioUnlocked=true;
+          }
+        }
+      }else{
         try{ a.pause(); }catch(_){}
       }
     });
   }
   function unlockInitialBgm(){
-    if(audioUnlocked) return;
     const active = document.querySelector('.screen.active')?.id || 'menu';
-    syncBgm(active);
+    if(!audioUnlocked || (audioMode==='all'||audioMode==='music')) syncBgm(active);
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
   }
   function playMeow(){
     if(audioMode==='off'||audioMode==='music') return;
     try{
-      if(!meowAudio){ meowAudio = new Audio('meow.mp3'); meowAudio.preload='auto'; meowAudio.volume=0.85; }
+      if(!meowAudio){
+        meowAudio = new Audio('Audio/meow.mp3');
+        meowAudio.preload='auto'; meowAudio.volume=0.85;
+        meowAudio.addEventListener('error', ()=>{ meowAudio.src='meow.mp3'; meowAudio.load(); });
+      }
       meowAudio.currentTime = 0;
       meowAudio.play().catch(()=>{
         const c=ensureCtx(); if(!c) return;
@@ -422,14 +1715,15 @@
       });
     }catch(_){}
   }
-  function save(){ try{ localStorage.setItem('kittenXmasPresents',String(totalPresents)); localStorage.setItem('kittenXmasOwnedV2',JSON.stringify(owned)); localStorage.setItem('kittenXmasTreeV2',JSON.stringify(treeDecor)); localStorage.setItem('kittenXmasTextsV1',JSON.stringify(treeTexts)); }catch(_){} }
+  function save(){ try{ localStorage.setItem('kittenXmasGinger',String(totalGinger)); localStorage.setItem('kittenXmasPresents',String(totalPresents)); localStorage.setItem('kittenXmasOwnedV2',JSON.stringify(owned)); localStorage.setItem('kittenXmasTreeV2',JSON.stringify(treeDecor)); localStorage.setItem('kittenXmasTextsV1',JSON.stringify(treeTexts)); }catch(_){} }
   function updateBalances(){ ['totalPresents','shopPresents'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=totalPresents; }); }
   function showScreen(id){
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
-    updateBalances(); syncBgm(id);
+    updateBalances(); syncBgm(id==='gingerHouse'?'tree':id);
     if(id==='shop') renderShop();
     if(id==='tree') renderTree();
+    if(id==='gingerHouse' && window.syncGingerCookies) window.syncGingerCookies(totalGinger);
   }
   function renderShop(){
     const box=document.getElementById('shopItems'); box.innerHTML='';
@@ -486,6 +1780,13 @@
       layer.appendChild(el);
     });
   }
+  const treeHouseEntry=document.getElementById('treeHouseEntry');
+  if(treeHouseEntry && window.kittenGingerSvg) treeHouseEntry.innerHTML=window.kittenGingerSvg(30);
+  if(treeHouseEntry) treeHouseEntry.addEventListener('click',()=>showScreen('gingerHouse'));
+  const houseTreeMark=document.querySelector('#gingerHouse .page-title .tree-mark');
+  if(houseTreeMark){ houseTreeMark.style.cursor='pointer'; houseTreeMark.addEventListener('click',()=>showScreen('tree')); }
+  const gameGingerIcon=document.getElementById('gameGingerIcon');
+  if(gameGingerIcon && window.kittenGingerSvg) gameGingerIcon.innerHTML=window.kittenGingerSvg(22);
   document.getElementById('treeArea').addEventListener('click',()=>{
     if(selectedTreeText!==null){selectedTreeText=null;renderTexts();}
   });
@@ -507,11 +1808,24 @@
       toastTimer=setTimeout(()=>toastEl.classList.remove('show'),1350);
     }
 
-    const placedOrnamentIds=Object.values(treeDecor || {});
-    const resonantItems=shopItems.filter(it=>placedOrnamentIds.includes(it.id) && !it.isSvg);
+    // Tree ornaments are the actual drop pool: every decoration currently placed on
+    // My Christmas Tree can fall, including the custom SVG ornaments.
+    const placedOrnamentIds=[...new Set(Object.values(treeDecor || {}).filter(Boolean))];
+    const resonantItems=placedOrnamentIds.map(id=>shopItems.find(it=>it.id===id)).filter(Boolean);
+    const svgImageCache=new Map();
+    function imageFromSvg(markup){
+      if(!markup) return null;
+      if(svgImageCache.has(markup)) return svgImageCache.get(markup);
+      const img=new Image();
+      const withNs=markup.replace(/<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(withNs);
+      svgImageCache.set(markup,img);
+      return img;
+    }
 
-    let lives=3, presents=0, score=0, speed=2.5, timer=0, speedTimer=0;
+    let lives=3, presents=0, score=0, speed=2.5, timer=0, speedTimer=0, gingerCaught=0, gingerCombo=0, gingerRainUntil=0;
     let items=[], particles=[];
+    const gingerSvgImage = imageFromSvg(window.kittenGingerSvg ? window.kittenGingerSvg(64) : '');
     let kitten={x:c.width/2,y:c.height-54,w:52,h:52,scale:1};
     let shield=false;
     let timers={magnet:0,double:0,slow:0,giant:0};
@@ -604,6 +1918,7 @@
     document.onkeydown=(e)=>{if(!running)return;if(e.key==='ArrowLeft')kitten.x=Math.max(30,kitten.x-24);if(e.key==='ArrowRight')kitten.x=Math.min(c.width-30,kitten.x+24);};
     document.getElementById('livesDisplay').textContent=lives;
     document.getElementById('presentsDisplay').textContent=presents;
+    document.getElementById('gingerDisplay').textContent=gingerCaught;
     renderBuffs();
     running=true;
 
@@ -631,11 +1946,20 @@
         ctx.restore();
       }
 
-      if(++timer>Math.max(24,62-speed*5)){
+      const inGingerRain = now < gingerRainUntil;
+      if(++timer>(inGingerRain?1:Math.max(24,62-speed*5))){
         timer=0;
         const r=Math.random();
         let spawn;
-        if(r<0.075){
+        if(inGingerRain){ spawn={ginger:true,gingerRainDrop:true,good:true,pts:0,svgImage:gingerSvgImage}; }
+        else if(r<0.15){
+          // 15% of ordinary drops are the SVG gingerbread character.
+          spawn={ginger:true,good:true,pts:0,svgImage:gingerSvgImage};
+        }else if(resonantItems.length>0 && r<0.35){
+          // Decorations placed on the tree have a real, reachable 20% drop window.
+          const res=resonantItems[Math.floor(Math.random()*resonantItems.length)];
+          spawn={icon:res.icon,good:true,pts:2,sp:true,resonant:true,svgImage:res.isSvg?imageFromSvg(res.icon):null};
+        }else if(r<(resonantItems.length>0?0.425:0.225)){
           const pows=[
             {kind:'magnet',icon:'🧲',power:true},
             {kind:'double',icon:'🔔',power:true},
@@ -645,9 +1969,6 @@
             {kind:'mystery',icon:'🎲',power:true}
           ];
           spawn=pows[Math.floor(Math.random()*pows.length)];
-        }else if(resonantItems.length>0 && r<0.135){
-          const res=resonantItems[Math.floor(Math.random()*resonantItems.length)];
-          spawn={icon:res.icon,good:true,pts:2,sp:true,resonant:true};
         }else if(r<0.74){
           const good=[{icon:'🎁',good:true,pts:1},{icon:'🎀',good:true,pts:1},{icon:'🌟',good:true,pts:2,sp:true},{icon:'💝',good:true,pts:2,sp:true}];
           spawn=good[Math.floor(Math.random()*good.length)];
@@ -675,9 +1996,16 @@
         }
         ctx.font='36px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
         ctx.textAlign='center'; ctx.textBaseline='middle';
-        if(it.resonant){
+        if(it.ginger){
+          ctx.save(); ctx.shadowColor='#ffd84d'; ctx.shadowBlur=14;
+          if(it.svgImage && it.svgImage.complete && it.svgImage.naturalWidth){ ctx.drawImage(it.svgImage,it.x-22,it.y-22,44,44); }
+          else { ctx.font='36px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; ctx.fillText('🍪',it.x,it.y); }
+          ctx.restore();
+        }else if(it.resonant){
           ctx.save(); ctx.shadowColor='#55e6b0'; ctx.shadowBlur=14;
-          ctx.fillText(it.icon,it.x,it.y); ctx.restore();
+          if(it.svgImage && it.svgImage.complete && it.svgImage.naturalWidth){ ctx.drawImage(it.svgImage,it.x-21,it.y-21,42,42); }
+          else { ctx.fillText(it.icon.replace(/<[^>]*>/g,''),it.x,it.y); }
+          ctx.restore();
         }else if(it.power){
           ctx.save(); ctx.shadowColor='#ffd84d'; ctx.shadowBlur=12;
           ctx.fillText(it.icon,it.x,it.y); ctx.restore();
@@ -686,25 +2014,33 @@
         }
 
         if(it.y>kitten.y-28*kitten.scale && it.y<kitten.y+28*kitten.scale && Math.abs(it.x-kitten.x)<hitRadius){
-          if(it.power){
-            applyPowerup(it.kind,it.x,it.y);
+          if(it.ginger){
+            totalGinger++; gingerCaught++; if(!it.gingerRainDrop) gingerCombo++; save(); updateBalances();
+            document.getElementById('gingerDisplay').textContent=gingerCaught;
+            sfx('special'); spawnBurst(it.x,it.y,'#d97724');
+            if(!it.gingerRainDrop && gingerCombo>=3){ gingerCombo=0; gingerRainUntil=performance.now()+3000; showToast('欧气烤炉全开！✨'); }
+            else showToast(gingerCaught%2===1?'姜饼人＋1🍪':'脆脆圣诞好运🥳＋1');
+          }else if(it.power){
+            gingerCombo=0; applyPowerup(it.kind,it.x,it.y);
           }else if(it.good){
+            gingerCombo=0;
             const mult=timers.double>0?1.5:1;
             const gain=Math.max(1,Math.round(it.pts*mult));
             presents+=gain; score+=gain;
             sfx(it.sp?'special':'catch');
             spawnBurst(it.x,it.y,it.resonant?'#55e6b0':'#ffd84d');
-            if(it.resonant) showToast(`✨ 树上同款共鸣 +${gain} 🎁！`);
+            if(it.resonant) showToast('💫树上装饰共鸣！＋2🎁');
             document.getElementById('livesDisplay').textContent=lives;
             document.getElementById('presentsDisplay').textContent=presents;
           }else{
+            gingerCombo=0;
             if(handleDangerHit(it.icon==='💩')) return;
           }
           items.splice(i,1);
           continue;
         }
         if(it.y>c.height+35){
-          if(it.good && !it.power){
+          if(it.good && !it.power && !it.gingerRainDrop){
             if(handleDangerHit(false)) return;
           }
           items.splice(i,1);
@@ -893,9 +2229,10 @@
   document.getElementById('treeToMenu').onclick=()=>{sfx('back');showScreen('menu');};
   document.getElementById('shopPrev').onclick=()=>{sfx('back');shopPage--;renderShop();};
   document.getElementById('shopNext').onclick=()=>{sfx('shop');shopPage++;renderShop();};
-  document.getElementById('btnAddText').onclick=()=>{document.getElementById('treeTextInput').value='';document.getElementById('textModal').classList.add('open');};
+  document.getElementById('btnAddText').onclick=()=>{document.getElementById('treeTextInput').value='';document.getElementById('treeCustomTextColor').value=textColor;document.getElementById('textModal').classList.add('open');};
   document.getElementById('btnCancelText').onclick=()=>document.getElementById('textModal').classList.remove('open');
-  document.querySelectorAll('.color-swatch').forEach(s=>s.onclick=()=>{textColor=s.dataset.color;document.querySelectorAll('.color-swatch').forEach(x=>x.classList.toggle('active',x===s));});
+  document.querySelectorAll('.color-swatch').forEach(s=>s.onclick=()=>{textColor=s.dataset.color;document.getElementById('treeCustomTextColor').value=textColor;document.querySelectorAll('.color-swatch').forEach(x=>x.classList.toggle('active',x===s));});
+  document.getElementById('treeCustomTextColor').oninput=(e)=>{textColor=e.target.value;document.querySelectorAll('.color-swatch').forEach(x=>x.classList.remove('active'));};
   document.getElementById('btnConfirmText').onclick=()=>{const v=document.getElementById('treeTextInput').value.trim();if(!v)return;treeTexts.push({id:Date.now(),text:v,color:textColor,x:50,y:52});save();sfx('place');document.getElementById('textModal').classList.remove('open');renderTexts();};
 
   // Sync saved audioMode icon on load
